@@ -34,7 +34,7 @@ from notificaciones.models import Notification, NotificationRecipient
 from revision import services as revision
 from revision.models import CON_AVISO, DECIDIBLES, Case, ReviewStatus
 from web import messages as M
-from web import queries
+from web import auditoria_textos, ayudas, queries
 from web.forms import (ApproveForm, AsignarContrasenaForm, CorrectionForm, DecisionForm, DividirForm, EditarCuentaForm,
                        FiltroCasosForm, FiltroDescartadasForm, HileraForm, HilerasForm, LoginForm, LoteForm,
                        MarcadorForm, NuevaCuentaForm, RecipientForm, SegmentoForm)
@@ -513,9 +513,70 @@ def destinatarios(request, pk=None):
                      {"active": r.active, "phone": r.phone_e164, "telegram": r.telegram_chat_id,
                       "optIn": r.opt_in_at is not None})
         messages.success(request, M.DESTINATARIO_GUARDADO)
+        # v1.6: avisar en el momento si con lo guardado la persona igual no recibirá nada.
+        if not r.active:
+            messages.warning(request, M.DESTINATARIO_INACTIVO.format(nombre=r.full_name))
+        elif r.opt_in_at is None:
+            messages.warning(request, M.DESTINATARIO_SIN_CONSENTIMIENTO.format(nombre=r.full_name))
         return redirect("web:destinatarios")
-    lista = NotificationRecipient.objects.prefetch_related("lots").select_related("user")
-    return render(request, "web/destinatarios.html", {"form": form, "lista": lista, "editando": instance})
+    lista = list(NotificationRecipient.objects.prefetch_related("lots").select_related("user"))
+    listos = sum(1 for r in lista if r.active and r.opt_in_at and r.telegram_chat_id)
+    try:
+        from notificaciones.telegram import usuario_del_bot
+
+        bot = usuario_del_bot()
+    except Exception:  # noqa: BLE001 — sin bot o sin red la página igual funciona; el enlace no se muestra
+        bot = ""
+    return render(request, "web/destinatarios.html", {
+        "form": form, "lista": lista, "editando": instance, "listos": listos, "bot": bot,
+        "bot_url": f"https://t.me/{bot}" if bot else "",
+        "pasos": ayudas.AYUDAS["destinatarios"], "simulado": not settings.TELEGRAM_BOT_TOKEN})
+
+
+@web_view("destinatarios.gestionar")
+@require_GET
+def destinatario_chats(request):
+    """v1.6 (ADR-W-013): chats que escribieron al bot en las últimas 24 h, para no tener que entrar al servidor."""
+    from notificaciones.telegram import TelegramError, chats_recientes, explicar_error
+
+    error, chats = "", []
+    try:
+        chats = chats_recientes()
+    except TelegramError as exc:
+        error = explicar_error(exc)
+    registrados = dict(NotificationRecipient.objects.values_list("telegram_chat_id", "full_name"))
+    for c in chats:
+        c["registrado"] = registrados.get(c["id"], "")
+    return render(request, "web/partials/telegram_chats.html", {"chats": chats, "error": error,
+                                                                 "simulado": not settings.TELEGRAM_BOT_TOKEN})
+
+
+@web_view("destinatarios.gestionar")
+@require_POST
+def destinatario_prueba(request, pk):
+    """v1.6 (ADR-W-013): mensaje de prueba a un destinatario, para confirmar el chat sin esperar un caso."""
+    from notificaciones.telegram import Mensaje, TelegramError, explicar_error, get_client
+
+    r = get_object_or_404(NotificationRecipient, pk=pk)
+    if not r.telegram_chat_id:
+        messages.error(request, M.DESTINATARIO_SIN_CHAT.format(nombre=r.full_name))
+        return redirect("web:destinatarios")
+    texto = ("✅ <b>Prueba de la plataforma Riachuelo</b>\nEste chat recibirá los avisos de casos confirmados por la IA "
+             "o por el especialista.")
+    link = settings.PUBLIC_BASE_URL.rstrip("/")
+    botones = [("Abrir la plataforma", link)] if link.startswith("https://") else []
+    try:
+        get_client().send(Mensaje(chat_id=r.telegram_chat_id, texto=texto, botones=botones))
+    except TelegramError as exc:
+        audit.record("notification_recipient", r.pk, "DESTINATARIO_PRUEBA", request.user, None,
+                     {"ok": False, "error": str(exc)[:200]})
+        messages.error(request, M.DESTINATARIO_PRUEBA_ERROR.format(nombre=r.full_name, motivo=explicar_error(exc)))
+        return redirect("web:destinatarios")
+    audit.record("notification_recipient", r.pk, "DESTINATARIO_PRUEBA", request.user, None, {"ok": True})
+    simulado = not settings.TELEGRAM_BOT_TOKEN
+    messages.success(request, (M.DESTINATARIO_PRUEBA_SIMULADA if simulado else M.DESTINATARIO_PRUEBA_OK)
+                     .format(nombre=r.full_name))
+    return redirect("web:destinatarios")
 
 
 # ------------------------------------------------------------------ administración
@@ -860,10 +921,55 @@ def ia_reencolar(request, pk):
 def auditoria(request):
     qs = AuditEvent.objects.select_related("user")
     q = request.GET.get("q", "").strip()
+    cat = request.GET.get("cat", "")
+    if cat in auditoria_textos.CATEGORIAS:  # v1.6: filtro por tipo de evento
+        qs = qs.filter(action__in=auditoria_textos.acciones_de(cat))
+    else:
+        cat = ""
     if q:
         qs = qs.filter(Q(entity_id__icontains=q) | Q(action__icontains=q))
     return render(request, "web/auditoria.html", {"page": Paginator(qs, 50).get_page(request.GET.get("pagina")),
-                                                  "q": q})
+                                                  "q": q, "cat": cat, "categorias": auditoria_textos.CATEGORIAS})
+
+
+# ------------------------------------------------------------------ v1.6 (ADR-W-013): ayuda y manuales
+MANUALES = {
+    "manual-web": ("Manual_de_usuario_Plataforma_Web.pdf", "Manual de usuario · Plataforma web",
+                   "Cada pantalla de la web paso a paso, por rol, con capturas y qué hacer si algo falla."),
+    "manual-app": ("Manual_de_usuario_App_Movil.pdf", "Manual de usuario · App móvil",
+                   "La jornada en el campo con los tres celulares: preparar, vincular, capturar y sincronizar."),
+    "documentacion": ("Documentacion_del_sistema_y_guia_de_pruebas.pdf", "Documentación del sistema y guía de pruebas",
+                      "Qué hace el sistema, sus partes y cómo verificar cada requerimiento paso a paso."),
+}
+
+
+def _carpeta_manuales():
+    return settings.BASE_DIR / "web" / "manuales"
+
+
+@web_view("ayuda.ver")
+def ayuda(request):
+    manuales = []
+    for slug, (archivo, titulo, texto) in MANUALES.items():
+        ruta = _carpeta_manuales() / archivo
+        manuales.append({"slug": slug, "titulo": titulo, "texto": texto, "existe": ruta.exists(),
+                         "kb": ruta.stat().st_size // 1024 if ruta.exists() else 0})
+    guias = [dict(clave=k, **v) for k, v in ayudas.AYUDAS.items()]
+    return render(request, "web/ayuda.html", {"manuales": manuales, "guias": guias})
+
+
+@web_view("ayuda.ver")
+@require_GET
+def ayuda_pdf(request, manual):
+    from django.http import FileResponse
+
+    if manual not in MANUALES:
+        raise Http404
+    archivo = MANUALES[manual][0]
+    ruta = _carpeta_manuales() / archivo
+    if not ruta.exists():
+        raise Http404
+    return FileResponse(ruta.open("rb"), content_type="application/pdf", filename=archivo, as_attachment=False)
 
 
 # ------------------------------------------------------------------ v1.3.1 (ADR-W-008): limpieza de fotos

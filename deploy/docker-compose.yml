@@ -57,6 +57,9 @@ services:
       - "traefik.http.routers.riachuelo.tls=true"
       - "traefik.http.routers.riachuelo.tls.certresolver=${TRAEFIK_CERTRESOLVER}"
       - "traefik.http.routers.riachuelo.service=riachuelo"
+      # v1.6 (ADR-W-013): no anunciar el software del servidor (cabecera Server vacía = se quita).
+      - "traefik.http.routers.riachuelo.middlewares=riachuelo-cabeceras"
+      - "traefik.http.middlewares.riachuelo-cabeceras.headers.customresponseheaders.Server="
       - "traefik.http.routers.riachuelo-http.rule=Host(`${DOMINIO}`)"
       - "traefik.http.routers.riachuelo-http.entrypoints=${TRAEFIK_ENTRY_HTTP}"
       - "traefik.http.routers.riachuelo-http.middlewares=riachuelo-a-https"

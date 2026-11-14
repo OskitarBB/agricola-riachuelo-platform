@@ -73,6 +73,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
     "web.middleware.NoStoreForAuthenticatedMiddleware",
+    "web.middleware.CabecerasSeguridadMiddleware",  # v1.6 (ADR-W-013): CSP y Permissions-Policy
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -148,14 +149,14 @@ SESSION_COOKIE_AGE = env.int("SESSION_COOKIE_AGE", default=8 * 60 * 60)  # una j
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
-CSRF_COOKIE_HTTPONLY = False  # HTMX lee el token de hx-headers; no hace falta leer la cookie
+CSRF_COOKIE_HTTPONLY = True  # v1.6: ningún JavaScript lee la cookie (HTMX y app.js usan el token de la página)
 # HTTPS obligatorio solo en piloto: en dev la web y la API se usan por http://<IP-de-la-laptop>:8000.
 HTTPS = APP_ENV == "piloto" and not DEBUG
 SESSION_COOKIE_SECURE = env.bool("SESSION_COOKIE_SECURE", default=HTTPS)
 CSRF_COOKIE_SECURE = env.bool("CSRF_COOKIE_SECURE", default=HTTPS)
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=HTTPS)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")  # detrás del proxy HTTPS del hosting
-SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=3600 if HTTPS else 0)
+SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=31536000 if HTTPS else 0)  # v1.6: un año
 SECURE_CONTENT_TYPE_NOSNIFF = True
 # HSTS solo para el dominio de la plataforma: los demás subdominios del dominio de Hostinger (correo, web
 # institucional) pueden no tener HTTPS, así que no se incluyen ni se pide la lista de precarga.
@@ -163,6 +164,25 @@ SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 X_FRAME_OPTIONS = "DENY"
 # OpenStreetMap exige un Referer válido en las teselas: 'same-origin' (valor por defecto de Django) no lo envía.
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+# v1.6 (ADR-W-013): Content-Security-Policy. Scripts, estilos, fuentes y conexiones solo del mismo dominio (no hay
+# JavaScript en línea, W-17). Imágenes externas: fotos firmadas de Cloudinary y teselas del mapa (Esri y OSM).
+CSP_IMG_EXTRA = env.list("CSP_IMG_EXTRA", default=[])
+CONTENT_SECURITY_POLICY = "; ".join([
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src " + " ".join(["'self'", "data:", "blob:", "https://res.cloudinary.com", "https://server.arcgisonline.com",
+                           "https://tile.openstreetmap.org", *CSP_IMG_EXTRA]),
+    "font-src 'self'",
+    "connect-src 'self'",
+    "media-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+] + (["upgrade-insecure-requests"] if HTTPS else []))
+PERMISSIONS_POLICY = ("camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), "
+                      "magnetometer=(), gyroscope=(), accelerometer=(), display-capture=()")
 
 LANGUAGE_CODE = "es-pe"
 TIME_ZONE = "America/Lima"  # se muestra en hora de Lima; se guarda en UTC

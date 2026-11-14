@@ -1,0 +1,14 @@
+{% load web_tags %}<div class="chats-telegram" id="chats-telegram">
+{% if error %}
+  <div class="nota alerta" role="alert">{% icono "alerta" %} {{ error }}</div>
+{% elif not chats %}
+  <div class="nota">{% icono "info" %} Nadie le escribió al bot en las últimas 24 horas. Pide a la persona que abra el bot y pulse <strong>Iniciar</strong> (en un grupo: que agreguen el bot y escriban un mensaje) y vuelve a pulsar «Buscar chats».</div>
+{% else %}
+  {% if simulado %}<p class="tenue chico-texto">{% icono "info" %} Entorno sin bot: estos chats son de ejemplo.</p>{% endif %}
+  <ul class="lista-chats">{% for c in chats %}
+    <li><span class="chip {% if c.tipo == 'Grupo' %}oro{% endif %}">{% if c.tipo == "Grupo" %}{% icono "usuarios" %}{% else %}{% icono "usuario" %}{% endif %} {{ c.tipo }}</span>
+      <span class="nombre-chat"><strong>{{ c.nombre }}</strong>{% if c.usuario %} <small class="tenue">@{{ c.usuario }}</small>{% endif %}<br><code class="num">{{ c.id }}</code>{% if c.registrado %} <small class="tenue">· ya registrado como {{ c.registrado }}</small>{% endif %}</span>
+      <button type="button" class="btn btn-secundario chico" data-usar-chat="{{ c.id }}" data-nombre-chat="{{ c.nombre }}">{% icono "check" %} Usar este chat</button></li>
+  {% endfor %}</ul>
+{% endif %}
+</div>

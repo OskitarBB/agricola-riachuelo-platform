@@ -2,6 +2,6 @@
 {# eventos nuevos (data-evento) para mostrar avisos y actualiza el contador de casos pendientes del menú. #}
 <div id="actividad-poll" hidden data-ultimo="{{ ultimo }}" data-pendientes="{{ pendientes }}"
      hx-get="{% url 'web:actividad' %}?desde={{ ultimo }}" hx-swap="outerHTML"
-     hx-trigger="every {{ WEB.ACTIVIDAD_POLL_SECONDS }}s [document.visibilityState === 'visible']">
+     hx-trigger="every {{ WEB.ACTIVIDAD_POLL_SECONDS }}s" data-solo-visible>
   <ul>{% for e in eventos %}{% include "web/partials/evento.html" %}{% endfor %}</ul>
 </div>

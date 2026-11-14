@@ -1,0 +1,8 @@
+{% load web_tags %}{% if ayuda %}<details class="ayuda-pagina no-imprimir">
+  <summary>{% icono "ayuda" %}<span><strong>Cómo se usa esta página</strong> · {{ ayuda.pasos|length }} paso{{ ayuda.pasos|length|pluralize }}</span><span class="abrir" aria-hidden="true">{% icono "der" %}</span></summary>
+  <div class="ayuda-cuerpo">
+    <ol class="pasos-ayuda">{% for p in ayuda.pasos %}<li>{{ p }}</li>{% endfor %}</ol>
+    {% if ayuda.si_falla %}<div class="si-falla"><strong>{% icono "alerta" %} Si algo no funciona</strong><ul>{% for p in ayuda.si_falla %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if puede.ayuda_ver %}<a class="mas-ayuda" href="{% url 'web:ayuda' %}">{% icono "abrir" %} Manuales y todas las guías</a>{% endif %}
+  </div>
+</details>{% endif %}

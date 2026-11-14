@@ -1,0 +1,38 @@
+{% extends "web/base.html" %}{% load web_tags %}
+{% block titulo %}Ayuda y manuales{% endblock %}
+{% block migas %}{% icono "ayuda" %}<span>Ayuda y manuales</span>{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <div class="titulo">
+    <span class="emblema">{% icono "ayuda" %}</span>
+    <div><h1>Ayuda y manuales</h1><p>Manuales en PDF para leer o descargar, y las guías rápidas de cada pantalla. Las mismas guías aparecen arriba de cada página en «Cómo se usa esta página».</p></div>
+  </div>
+</div>
+<div class="rejilla tres manuales">
+  {% for m in manuales %}<div class="tarjeta manual">
+    <span class="portada-manual m-{{ forloop.counter }}" aria-hidden="true">{% icono "reportes" %}</span>
+    <h2>{{ m.titulo }}</h2>
+    <p class="tenue">{{ m.texto }}</p>
+    {% if m.existe %}<div class="acciones-manual"><a class="btn btn-primario" href="{% url 'web:ayuda_pdf' m.slug %}" target="_blank" rel="noopener">{% icono "abrir" %} Abrir</a><a class="btn btn-secundario" href="{% url 'web:ayuda_pdf' m.slug %}" download>{% icono "descargar" %} Descargar</a><small class="tenue num">PDF · {{ m.kb }} KB</small></div>
+    {% else %}<p class="chip gris">Aún no publicado</p>{% endif %}
+  </div>{% endfor %}
+</div>
+<div class="tarjeta plana pruebas-nota">
+  <h2>{% icono "check" %} ¿Vas a probar el sistema?</h2>
+  <p>La <strong>Documentación del sistema y guía de pruebas</strong> lista cada requerimiento con los pasos para comprobarlo y el resultado esperado. Empieza por la sección «Antes de probar»: explica qué acciones son reales (avisos de Telegram, borrados) y cómo hacerlas sin afectar el trabajo del fundo.</p>
+</div>
+<h2 class="titulo-seccion">{% icono "usuarios" %} Primeros pasos según tu rol</h2>
+<div class="rejilla tres">
+  <div class="tarjeta plana"><h3>{% icono "escudo" %} Administrador</h3><ol class="pasos-ayuda"><li>Crea o aprueba las cuentas en <strong>Usuarios</strong>.</li><li>Revisa lotes e hileras en <strong>Catálogos</strong>.</li><li>Registra a quién avisar en <strong>Destinatarios de avisos</strong> y envía una prueba.</li><li>Sigue el trabajo en <strong>Panel</strong>, <strong>Sesiones</strong> y <strong>Auditoría</strong>.</li></ol></div>
+  <div class="tarjeta plana"><h3>{% icono "hoja" %} Especialista fitosanitario</h3><ol class="pasos-ayuda"><li>Abre <strong>Casos</strong>: empieza por los más antiguos.</li><li>En cada caso mira la foto, las cajas de la IA y el lugar.</li><li>Decide: Confirmado, Posible plaga, Descartado o Evidencia insuficiente.</li><li>Revisa de vez en cuando <strong>Descartadas por la IA</strong>.</li></ol></div>
+  <div class="tarjeta plana"><h3>{% icono "ojo" %} Supervisor</h3><ol class="pasos-ayuda"><li>Mira el <strong>Panel</strong> del periodo.</li><li>Ubica los casos en el <strong>Mapa</strong> y el <strong>Plano de hileras</strong>.</li><li>Descarga los datos en <strong>Reportes</strong>.</li><li>Puedes mantener los <strong>Catálogos</strong> y dibujar en el mapa.</li></ol></div>
+</div>
+<h2 class="titulo-seccion">{% icono "lista" %} Guías rápidas de cada pantalla</h2>
+<div class="guias">
+  {% for g in guias %}<details class="ayuda-pagina guia">
+    <summary>{% icono "ayuda" %}<span><strong>{{ g.titulo }}</strong> · {{ g.pasos|length }} paso{{ g.pasos|length|pluralize }}</span><span class="abrir" aria-hidden="true">{% icono "der" %}</span></summary>
+    <div class="ayuda-cuerpo"><ol class="pasos-ayuda">{% for p in g.pasos %}<li>{{ p }}</li>{% endfor %}</ol>
+    {% if g.si_falla %}<div class="si-falla"><strong>{% icono "alerta" %} Si algo no funciona</strong><ul>{% for p in g.si_falla %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}</div>
+  </details>{% endfor %}
+</div>
+{% endblock %}

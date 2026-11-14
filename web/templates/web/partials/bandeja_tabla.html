@@ -1,7 +1,7 @@
 {% load web_tags %}
 {# Se reemplaza a sí mismo: el sondeo usa siempre los filtros y la página vigentes (6.4, patrón P-2). #}
 <div id="bandeja" hx-get="{{ request.get_full_path }}" hx-swap="outerHTML"
-     hx-trigger="every {{ WEB.BANDEJA_POLL_SECONDS }}s [document.visibilityState === 'visible']"
+     hx-trigger="every {{ WEB.BANDEJA_POLL_SECONDS }}s" data-solo-visible
      data-intervalo="{{ WEB.BANDEJA_POLL_SECONDS }}" data-total="{{ page.paginator.count }}">
   <div class="tabla-caja">
   <div class="desplaza">

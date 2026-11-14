@@ -1,4 +1,4 @@
-# web/urls.py — Rutas de la web (sección 6.3). Prefijo raíz; la API vive en /api/v1/ y Django Admin en /gestion/.
+# web/urls.py — Rutas de la web (sección 6.3). Prefijo raíz; la API vive en /api/v1/.
 from django.urls import path
 
 from web import views
@@ -31,6 +31,8 @@ urlpatterns = [
     path("notificaciones/", views.notificaciones, name="notificaciones"),
     path("administracion/destinatarios/", views.destinatarios, name="destinatarios"),
     path("administracion/destinatarios/<int:pk>/", views.destinatarios, name="destinatario_editar"),
+    path("administracion/destinatarios/chats/", views.destinatario_chats, name="destinatario_chats"),  # v1.6
+    path("administracion/destinatarios/<int:pk>/prueba/", views.destinatario_prueba, name="destinatario_prueba"),
     path("administracion/usuarios/", views.usuarios, name="usuarios"),
     path("administracion/usuarios/nueva/", views.usuario_nuevo, name="usuario_nuevo"),  # v1.1 (ADR-W-005)
     path("administracion/usuarios/<uuid:pk>/editar/", views.usuario_editar, name="usuario_editar"),  # v1.3
@@ -50,4 +52,6 @@ urlpatterns = [
     path("administracion/papelera/<uuid:pk>/restaurar/", views.papelera_restaurar, name="papelera_restaurar"),
     path("administracion/papelera/<uuid:pk>/eliminar/", views.papelera_eliminar, name="papelera_eliminar"),
     path("administracion/papelera/vaciar/", views.papelera_vaciar, name="papelera_vaciar"),
+    path("ayuda/", views.ayuda, name="ayuda"),  # v1.6 (ADR-W-013)
+    path("ayuda/<slug:manual>.pdf", views.ayuda_pdf, name="ayuda_pdf"),
 ]

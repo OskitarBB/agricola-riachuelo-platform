@@ -1,4 +1,6 @@
 # web/forms.py — Formularios de la web. Validan forma; las reglas de negocio están en los servicios.
+import re
+
 from django import forms
 from django.conf import settings
 from django.core.cache import cache
@@ -184,6 +186,23 @@ class RecipientForm(forms.ModelForm):
         self.label_suffix = ""
         if self.instance.pk:
             self.fields["opt_in"].initial = self.instance.opt_in_at is not None
+        # v1.6: textos de ayuda junto a cada campo (pasos completos en la tarjeta de la derecha).
+        self.fields["telegram_chat_id"].help_text = ("Número del chat, no el celular. Pulsa «Buscar chats» y luego "
+                                                     "«Usar este chat». Los grupos empiezan con «-».")
+        self.fields["opt_in"].help_text = "Sin esta marca no se le envía nada."
+        self.fields["active"].help_text = "Desmárcalo para dejar de enviarle avisos sin borrar sus datos."
+
+    def clean_telegram_chat_id(self):
+        valor = re.sub(r"\s+", "", self.cleaned_data.get("telegram_chat_id") or "")
+        if valor.startswith("+"):
+            raise forms.ValidationError("Eso parece un número de celular. El chat de Telegram es otro número: pulsa "
+                                        "«Buscar chats» para obtenerlo.")
+        if valor.startswith("@") or (valor and not valor.lstrip("-").isdigit()):
+            raise forms.ValidationError("Es un número (por ejemplo 123456789, o -100… para un grupo), no un nombre "
+                                        "de usuario. Pulsa «Buscar chats».")
+        if valor and not 5 <= len(valor.lstrip("-")) <= 20:
+            raise forms.ValidationError("El número del chat es demasiado corto o largo. Cópialo desde «Buscar chats».")
+        return valor
 
 
 class FiltroCasosForm(forms.Form):

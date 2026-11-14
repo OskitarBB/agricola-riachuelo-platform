@@ -8,27 +8,33 @@
     <div><h1>Destinatarios de avisos</h1><p>Reciben un aviso cuando el especialista <strong>confirma</strong> un caso o la IA lo confirma con alta confianza, en un lote de su alcance. El aviso llega a su <strong>chat de Telegram</strong> con la foto, el lugar y el botón «Ver caso». Deben haber aceptado recibir mensajes y, para abrir el enlace, tener una cuenta de la web.</p></div>
   </div>
 </div>
+{% if not listos %}<div class="nota alerta aviso-destinatarios" role="status">{% icono "alerta" %}<span><strong>Nadie recibirá avisos todavía.</strong> Para que un destinatario reciba, necesita el chat de Telegram, «Aceptó recibir avisos» y «Activo». Sigue los pasos de la derecha.</span></div>{% endif %}
 <div class="rejilla dos amplia">
   <div class="tabla-caja"><div class="desplaza">
   <table class="tabla"><thead><tr><th>Nombre</th><th>Función</th><th>Telegram</th><th>Lotes</th><th>Consentimiento</th><th>Activo</th><th></th></tr></thead><tbody>
-  {% for r in lista %}<tr{% if editando and editando.pk == r.pk %} class="recien"{% endif %}><td data-label="Nombre"><strong>{{ r.full_name }}</strong>{% if r.user %}<br><small class="tenue">{{ r.user.email }}</small>{% endif %}</td><td data-label="Función">{{ r.get_role_label_display }}</td><td data-label="Telegram">{% if r.telegram_chat_id %}<span class="chip num">{% icono "avisos" %} {{ r.telegram_chat_id }}</span>{% else %}<span class="chip gris">Falta el chat</span>{% endif %}{% if r.phone_e164 %}<br><small class="tenue num">{{ r.phone_e164 }}</small>{% endif %}</td><td data-label="Lotes">{% for l in r.lots.all %}<span class="chip">{{ l.code }}</span> {% empty %}<span class="chip gris">Todos</span>{% endfor %}</td><td data-label="Consentimiento">{% if r.opt_in_at %}{% badge "ENVIADO" r.opt_in_at|date:"d/m/Y" %}{% else %}{% badge "PENDIENTE_APROBACION" "Falta" %}{% endif %}</td><td data-label="Activo">{% if r.active %}{% badge "ACTIVO" "Sí" %}{% else %}{% badge "NO_APLICA" "No" %}{% endif %}</td>
-  <td><a class="btn btn-secundario chico" href="{% url 'web:destinatario_editar' r.pk %}">{% icono "editar" %} Editar</a></td></tr>
-  {% empty %}<tr><td colspan="7" class="vacio"><div class="vacio-ilustrado"><span class="burbuja">{% icono "destinatarios" %}</span>Sin destinatarios: los casos confirmados no generarán avisos.</div></td></tr>{% endfor %}
+  {% for r in lista %}<tr{% if editando and editando.pk == r.pk %} class="recien"{% endif %}><td data-label="Nombre"><strong>{{ r.full_name }}</strong>{% if r.user %}<br><small class="tenue">{{ r.user.email }}</small>{% endif %}{% if not r.active %}<br><small class="tenue">No recibirá avisos (inactivo)</small>{% elif not r.opt_in_at or not r.telegram_chat_id %}<br><small class="texto-alerta">No recibirá avisos hasta completar {% if not r.telegram_chat_id %}el chat{% else %}el consentimiento{% endif %}</small>{% endif %}</td><td data-label="Función">{{ r.get_role_label_display }}</td><td data-label="Telegram">{% if r.telegram_chat_id %}<span class="chip num">{% icono "avisos" %} {{ r.telegram_chat_id }}</span>{% else %}<span class="chip gris">Falta el chat</span>{% endif %}{% if r.phone_e164 %}<br><small class="tenue num">{{ r.phone_e164 }}</small>{% endif %}</td><td data-label="Lotes">{% for l in r.lots.all %}<span class="chip">{{ l.code }}</span> {% empty %}<span class="chip gris">Todos</span>{% endfor %}</td><td data-label="Consentimiento">{% if r.opt_in_at %}{% badge "ENVIADO" r.opt_in_at|date:"d/m/Y" %}{% else %}{% badge "PENDIENTE_APROBACION" "Falta" %}{% endif %}</td><td data-label="Activo">{% if r.active %}{% badge "ACTIVO" "Sí" %}{% else %}{% badge "NO_APLICA" "No" %}{% endif %}</td>
+  <td><div class="acciones-celda"><a class="btn btn-secundario chico" href="{% url 'web:destinatario_editar' r.pk %}">{% icono "editar" %} Editar</a>{% if r.telegram_chat_id %}<form class="en-fila" method="post" action="{% url 'web:destinatario_prueba' r.pk %}">{% csrf_token %}<button class="btn btn-fantasma chico" title="Envía un mensaje de prueba a este chat">{% icono "enviar" %} Enviar prueba</button></form>{% endif %}</div></td></tr>
+  {% empty %}<tr><td colspan="7" class="vacio"><div class="vacio-ilustrado"><span class="burbuja">{% icono "destinatarios" %}</span>Sin destinatarios: los casos confirmados no generarán avisos. Agrega el primero con el formulario.</div></td></tr>{% endfor %}
   </tbody></table></div></div>
   <div>
-    <form method="post" class="tarjeta formulario" action="{% if editando %}{% url 'web:destinatario_editar' editando.pk %}{% else %}{% url 'web:destinatarios' %}{% endif %}">
+    <div class="tarjeta pasos-destinatario">
+      <div class="tarjeta-cab"><h2>{% icono "ayuda" %} Cómo agregar un destinatario</h2></div>
+      <ol class="pasos-ayuda numerados">
+        <li>{% if bot %}La persona abre <a href="{{ bot_url }}" target="_blank" rel="noopener noreferrer"><strong>@{{ bot }}</strong>{% icono "externo" %}</a> en Telegram y pulsa <strong>Iniciar</strong>.{% else %}La persona abre el bot de la plataforma en Telegram y pulsa <strong>Iniciar</strong>.{% endif %} Para un grupo: agrega el bot al grupo y escribe un mensaje.</li>
+        <li>Pulsa <strong>Buscar chats</strong>, ubica a la persona o al grupo y pulsa <strong>Usar este chat</strong>.</li>
+        <li>Completa nombre, función y lotes (vacío = todos). Marca <strong>Aceptó recibir avisos</strong> y <strong>Activo</strong>. Pulsa <strong>Guardar</strong>.</li>
+        <li>En su fila pulsa <strong>Enviar prueba</strong>: debe llegarle un mensaje.</li>
+      </ol>
+      <button type="button" class="btn btn-secundario" hx-get="{% url 'web:destinatario_chats' %}" hx-target="#chats-telegram" hx-swap="outerHTML" hx-indicator="#barra-progreso">{% icono "buscar" %} Buscar chats</button>
+      <div id="chats-telegram"></div>
+      <div class="si-falla"><strong>{% icono "alerta" %} Si algo no funciona</strong><ul>{% for p in pasos.si_falla %}<li>{{ p }}</li>{% endfor %}</ul></div>
+    </div>
+    <form method="post" class="tarjeta formulario" id="form-destinatario" action="{% if editando %}{% url 'web:destinatario_editar' editando.pk %}{% else %}{% url 'web:destinatarios' %}{% endif %}">
       <div class="tarjeta-cab"><h2>{% if editando %}{% icono "editar" %} Editar {{ editando.full_name }}{% else %}{% icono "user-plus" %} Nuevo destinatario{% endif %}</h2>{% if editando %}<a class="btn btn-fantasma chico" href="{% url 'web:destinatarios' %}">{% icono "x" %} Cancelar</a>{% endif %}</div>
+      {% if form.errors %}<div class="nota alerta" role="alert">{% icono "alerta" %} Revisa los campos marcados en rojo.</div>{% endif %}
       {% csrf_token %}{{ form.as_p }}
       <button class="btn btn-primario" data-sonido="confirm">{% icono "guardar" %} Guardar</button>
     </form>
-    <div class="tarjeta nota-telegram">
-      <h3>{% icono "avisos" %} ¿Cómo obtengo el chat de Telegram?</h3>
-      <ol>
-        <li>La persona abre el bot de la plataforma en Telegram y pulsa <strong>Iniciar</strong> (o agrega el bot a un grupo).</li>
-        <li>En el servidor: <code>python manage.py telegram chats</code> muestra el número de cada chat.</li>
-        <li>Copia el número aquí, marca el consentimiento y guarda. Para probar: <code>python manage.py telegram prueba &lt;chat&gt;</code>.</li>
-      </ol>
-    </div>
   </div>
 </div>
 {% endblock %}

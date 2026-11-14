@@ -370,3 +370,47 @@ subida → confirmación → worker → caso → decisión → aviso.
   - Quedan como historial las migraciones anteriores, los ADR viejos y este reporte.
 - **Botón de papelera también en la bandeja y en «Descartadas por la IA»** (solo administrador).
 - **Pruebas.** `check` y `makemigrations --check` sin problemas, **284 pruebas OK**.
+
+## v1.6 — 14/11/2026 · Ayuda y manuales, destinatarios guiados, auditoría con contexto y cabeceras de seguridad (ADR-W-013)
+
+Para entregar la web a los ingenieros de sistemas que la probarán (como administradores, con datos reales) y pasar la
+auditoría de seguridad.
+
+- **Ayuda en cada pantalla.**
+  - `web/ayudas.py` tiene los pasos exactos y «Si algo no funciona» de cada página.
+  - El recuadro plegable «Cómo se usa esta página» aparece arriba del contenido (etiqueta `{% ayuda_pagina %}`, sin
+    consultas).
+- **Página «Ayuda y manuales»** (`/ayuda/`, Administrador, Especialista y Supervisor).
+  - Tres PDF en `web/manuales/`, servidos solo con sesión iniciada: manual de la web (43 págs.), manual de la app
+    (35 págs.) y documentación del sistema con la guía de pruebas (17 págs.).
+  - Los PDF tienen capturas reales con flechas y pasos numerados. La guía de pruebas lleva 53 casos (CP-W y CP-A)
+    ligados a RF01–RF11 y RNF01–RNF07.
+  - Los PDF no traen datos de la infraestructura.
+- **Destinatarios guiados.**
+  - Pasos en la página y enlace al bot.
+  - «Buscar chats» lista quién escribió al bot en las últimas 24 h, y «Usar este chat» llena el formulario.
+  - «Enviar prueba» queda en la auditoría como `DESTINATARIO_PRUEBA`.
+  - Mensajes claros si se escribe un celular o un @usuario en lugar del número de chat, o si se guarda sin
+    consentimiento o inactivo.
+  - Franja roja cuando nadie puede recibir avisos.
+  - Los errores de Telegram se explican en español (`explicar_error`).
+- **Auditoría con contexto.**
+  - Tres tarjetas: para qué sirve, cómo leer una fila y garantías.
+  - Filtro por categoría y descripción de cada acción (`web/auditoria_textos.py`).
+  - El ID de la entidad es un enlace que muestra toda su historia.
+- **Django Admin fuera de la vista.** Se quitaron los enlaces «Gestión» y «Gestionar modelos»; la ruta sigue solo para
+  superusuario.
+- **Seguridad.**
+  - Content-Security-Policy y Permissions-Policy (`CabecerasSeguridadMiddleware`), cookie CSRF `HttpOnly` y HSTS de un
+    año por defecto con HTTPS.
+  - HTMX sin `eval`: `allowEval:false` y `data-solo-visible` en lugar de filtros `[...]`.
+  - El proxy quita la cabecera `Server`.
+  - Recorrido de todas las páginas sin violaciones de CSP.
+- **Migraciones.** Ninguna. **App.** Sin cambios. **Dependencias.** Ninguna (W-21).
+- **Pruebas.**
+  - `check` y `makemigrations --check` sin problemas.
+  - **307 pruebas OK** (23 nuevas en `web/tests/test_ayuda.py`).
+  - La bandeja sigue en 6 consultas.
+- **Pendiente (fuera del código).**
+  - Rotar las claves de la base de datos y de las fotos que se vieron en una captura de pantalla.
+  - Poner privados los dos repositorios de GitHub.

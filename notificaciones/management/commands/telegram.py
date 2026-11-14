@@ -6,7 +6,7 @@
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from notificaciones.telegram import BotApiClient, Mensaje, TelegramError
+from notificaciones.telegram import BotApiClient, Mensaje, TelegramError, chats_recientes
 
 
 class Command(BaseCommand):
@@ -38,20 +38,14 @@ class Command(BaseCommand):
             raise CommandError(f"Telegram respondió: {exc}") from None
 
     def _chats(self, bot):
-        vistos = {}
-        for u in bot.get_updates():
-            m = u.get("message") or u.get("my_chat_member") or {}
-            c = m.get("chat") or {}
-            if c.get("id") is not None:
-                nombre = c.get("title") or " ".join(x for x in (c.get("first_name"), c.get("last_name")) if x)
-                vistos[c["id"]] = (c.get("type", "?"), nombre or "—", c.get("username") or "")
-        if not vistos:
+        chats = chats_recientes(bot)
+        if not chats:
             self.stdout.write(self.style.WARNING(
                 "Nadie le escribió al bot todavía. Abre el bot en Telegram, pulsa «Iniciar» (o agrégalo a un grupo y "
                 "escribe algo) y vuelve a correr este comando. Telegram guarda estos mensajes solo 24 horas."))
             return
         self.stdout.write("Chat                  Tipo        Nombre")
-        for cid, (tipo, nombre, usuario) in vistos.items():
-            extra = f" (@{usuario})" if usuario else ""
-            self.stdout.write(f"{cid:<21} {tipo:<11} {nombre}{extra}")
-        self.stdout.write("Copia el número de la columna «Chat» en Web → Destinatarios de avisos.")
+        for c in chats:
+            extra = f" (@{c['usuario']})" if c["usuario"] else ""
+            self.stdout.write(f"{c['id']:<21} {c['tipo']:<11} {c['nombre']}{extra}")
+        self.stdout.write("Copia el número de la columna «Chat» en Web → Destinatarios de avisos (o usa «Buscar chats»).")

@@ -188,3 +188,28 @@ def aviso_badge(n):
     if str(n.status) == "ENVIADO" and str(n.provider_message_id or "").startswith("console-"):
         return badge("SIMULADO", SIMULADO_LABEL)
     return badge(n.status, n.get_status_display())
+
+
+# ------------------------------------------------------------------ v1.6 (ADR-W-013): ayudas y auditoría
+@register.inclusion_tag("web/partials/ayuda_pagina.html", takes_context=True)
+def ayuda_pagina(context):
+    """Recuadro plegable «Cómo se usa esta página» con los pasos de web/ayudas.py (sin consultas a la base)."""
+    from web import ayudas
+
+    request = context.get("request")
+    nombre = getattr(getattr(request, "resolver_match", None), "url_name", "")
+    return {"ayuda": ayudas.para_pagina(nombre), "puede": context.get("puede", {})}
+
+
+@register.filter
+def accion_texto(accion):
+    from web import auditoria_textos
+
+    return auditoria_textos.explicar(accion)
+
+
+@register.filter
+def entidad_texto(entidad):
+    from web import auditoria_textos
+
+    return auditoria_textos.ENTIDADES.get(entidad, entidad)

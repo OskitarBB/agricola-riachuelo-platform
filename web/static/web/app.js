@@ -296,6 +296,9 @@
   // ---------------------------------------------------------------- HTMX: progreso, errores y fragmentos
   document.addEventListener("htmx:beforeRequest", (e) => {
     const elt = e.detail.elt;
+    // v1.6: los sondeos solo corren con la pestaña visible (antes era un filtro de hx-trigger, que exige eval y la CSP
+    // lo bloquea). Cancelar una vuelta no detiene el sondeo: htmx programa la siguiente igual.
+    if (elt && elt.hasAttribute("data-solo-visible") && document.visibilityState !== "visible") { e.preventDefault(); return; }
     if (elt && elt.id === "actividad-poll") return;  // los sondeos no muestran barra
     if (elt && elt.id === "bandeja" && !e.detail.requestConfig.triggeringEvent) return;
     Progreso.iniciar();
@@ -642,6 +645,24 @@
     confirmar({ titulo: "Atajos de teclado", peligro: false, aceptar: "Entendido", soloAceptar: true,
       texto: enCaso ? "C confirmar · D descartar · I evidencia insuficiente · Ctrl+Enter guardar · B mostrar u ocultar cajas · + / − zoom · 0 ajustar · F pantalla completa · ? esta ayuda"
         : "? esta ayuda · En un caso: C, D, I para elegir la decisión y Ctrl+Enter para guardar." });
+  });
+
+  // ---------------------------------------------------------------- v1.6: «Usar este chat» en Destinatarios
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-usar-chat]");
+    if (!b) return;
+    const form = $("#form-destinatario");
+    const chat = form && form.querySelector("[name=telegram_chat_id]");
+    if (!chat) return;
+    chat.value = b.dataset.usarChat;
+    const nombre = form.querySelector("[name=full_name]");
+    if (nombre && !nombre.value.trim() && b.dataset.nombreChat && b.dataset.nombreChat !== "—") nombre.value = b.dataset.nombreChat;
+    const optIn = form.querySelector("[name=opt_in]");
+    form.classList.add("resaltado");
+    setTimeout(() => form.classList.remove("resaltado"), 1600);
+    form.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    (optIn && !optIn.checked ? optIn : chat).focus({ preventScroll: true });
+    toast({ tipo: "success", titulo: "Chat copiado al formulario", texto: "Completa la función y los lotes, marca «Aceptó recibir avisos» y pulsa Guardar." });
   });
 
   // ---------------------------------------------------------------- arranque

@@ -65,3 +65,12 @@ FOTO_ELIMINADA = "La foto se borró para siempre (base, Cloudinary y celulares).
 PAPELERA_VACIADA = "Papelera vaciada: se borraron {n} foto(s) para siempre."
 LIMPIEZA_NUBE_PENDIENTE = ("{n} foto(s) aún no se borraron en Cloudinary (sin conexión o error): el worker lo "
                            "reintenta cada minuto.")
+# v1.6 (ADR-W-013): ayudas de «Destinatarios»
+DESTINATARIO_SIN_CONSENTIMIENTO = ("Guardado, pero {nombre} no recibirá avisos hasta que marques «Aceptó recibir "
+                                   "avisos».")
+DESTINATARIO_INACTIVO = "Guardado como inactivo: {nombre} no recibirá avisos."
+DESTINATARIO_PRUEBA_OK = "Mensaje de prueba enviado a {nombre}. Pídele que confirme que le llegó."
+DESTINATARIO_PRUEBA_SIMULADA = ("Prueba simulada: este entorno no tiene el bot configurado, así que no se envió nada "
+                                "a {nombre}.")
+DESTINATARIO_PRUEBA_ERROR = "No se pudo enviar la prueba a {nombre}. {motivo}"
+DESTINATARIO_SIN_CHAT = "Falta el chat de Telegram de {nombre}: edítalo y usa «Buscar chats»."

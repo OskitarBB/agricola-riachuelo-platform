@@ -9,7 +9,7 @@
   </div>
 </div>
 <div class="tarjeta" style="margin-bottom: 16px">
-  <div class="tarjeta-cab"><h2>{% icono "chip" %} Modelo activo</h2>{% if user.is_superuser %}<a class="btn btn-fantasma chico" href="{% url 'admin:ia_modelconfig_changelist' %}">{% icono "gestion" %} Gestionar modelos</a>{% endif %}</div>
+  <div class="tarjeta-cab"><h2>{% icono "chip" %} Modelo activo</h2></div>
   {% if modelo %}
   <div class="fila-botones"><strong style="font-size: 1.1rem">{{ modelo }}</strong>{% for c in modelo.classes %}<span class="chip">{{ c }}</span>{% endfor %}<span class="chip gris">umbral {{ modelo.conf_threshold }}</span><span class="chip gris">IoU {{ modelo.iou_threshold }}</span><span class="chip gris">{{ modelo.imgsz }} px</span>{% if modelo.tiling %}<span class="chip gris">tiling {{ modelo.tiling }}</span>{% endif %}</div>
   {% else %}<p class="nota alerta">{% icono "alerta" %}<span>Ninguno: las capturas nuevas no podrán analizarse hasta activar un modelo en Gestión.</span></p>{% endif %}

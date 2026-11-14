@@ -5,14 +5,45 @@
 <div class="encabezado">
   <div class="titulo">
     <span class="emblema">{% icono "auditoria" %}</span>
-    <div><h1>Auditoría</h1><p>Cada cambio de estado, cuenta, celular, destinatario o cola de IA, con quién y cuándo. Solo lectura.</p></div>
+    <div><h1>Auditoría</h1><p>El registro de todo lo importante que pasa en el sistema: quién hizo qué, cuándo y qué cambió. Solo lectura.</p></div>
   </div>
 </div>
-<form class="filtros" method="get"><label style="flex: 1">Buscar (acción o ID) <input name="q" value="{{ q }}" placeholder="CASO_DECIDIDO, INGRESO_APP, 6175028e…" style="width: 100%"></label><div class="extremo"><button class="btn btn-secundario">{% icono "buscar" %} Buscar</button></div></form>
+<div class="rejilla tres contexto-auditoria">
+  <div class="tarjeta plana">
+    <h2>{% icono "escudo" %} ¿Para qué sirve?</h2>
+    <ul class="lista-simple">
+      <li><strong>Responsabilidad:</strong> saber quién aprobó una cuenta, decidió un caso o borró una foto.</li>
+      <li><strong>Investigar:</strong> reconstruir qué pasó con un caso, una foto o un usuario, paso a paso.</li>
+      <li><strong>Trazabilidad:</strong> demuestra el camino de cada hallazgo, del campo a la decisión y al aviso.</li>
+    </ul>
+  </div>
+  <div class="tarjeta plana">
+    <h2>{% icono "lista" %} Cómo leer una fila</h2>
+    <ul class="lista-simple">
+      <li><strong>Usuario:</strong> quien lo hizo. «Sistema» = una acción automática (IA, avisos, papelera vencida).</li>
+      <li><strong>Acción:</strong> el código del evento y debajo qué significa.</li>
+      <li><strong>Registro:</strong> sobre qué fue (caso, foto, cuenta…) y su ID; búscalo para ver toda su historia.</li>
+      <li><strong>Antes → después:</strong> los valores que cambiaron.</li>
+    </ul>
+  </div>
+  <div class="tarjeta plana">
+    <h2>{% icono "candado" %} Garantías</h2>
+    <ul class="lista-simple">
+      <li>Nadie puede editar ni borrar estos registros, tampoco el administrador: la base de datos lo impide.</li>
+      <li>Se guarda en la misma operación que el cambio: si el cambio ocurrió, su registro existe.</li>
+      <li>Las contraseñas y claves nunca se registran.</li>
+    </ul>
+  </div>
+</div>
+<div class="filtro-categorias" role="group" aria-label="Filtrar por tipo de evento">
+  <a class="chip{% if not cat %} activo{% endif %}" href="?{% if q %}q={{ q|urlencode }}{% endif %}">Todo</a>
+  {% for clave, nombre in categorias.items %}<a class="chip{% if cat == clave %} activo{% endif %}" href="?cat={{ clave }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">{{ nombre }}</a>{% endfor %}
+</div>
+<form class="filtros" method="get">{% if cat %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}<label class="crece">Buscar por acción o ID <input name="q" value="{{ q }}" placeholder="CASO_DECIDIDO, FOTO_A_PAPELERA, 6175028e…"></label><div class="extremo"><button class="btn btn-secundario">{% icono "buscar" %} Buscar</button>{% if q or cat %}<a class="btn btn-fantasma" href="{% url 'web:auditoria' %}">{% icono "x" %} Limpiar</a>{% endif %}</div></form>
 <div class="tabla-caja"><div class="desplaza">
-<table class="tabla"><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>Antes → después</th></tr></thead><tbody>
-{% for e in page.object_list %}<tr><td data-label="Fecha" class="num">{{ e.timestamp|date:"d/m/Y H:i:s" }}</td><td data-label="Usuario">{{ e.user.full_name|default:"Sistema" }}</td><td data-label="Acción"><span class="chip">{{ e.action }}</span></td><td data-label="Entidad"><small>{{ e.entity_type }}</small> <code>{{ e.entity_id|truncatechars:12 }}</code></td><td data-label="Cambio" class="cambios">{% for campo, antes, despues in e|cambios %}<div><span class="cambio-campo">{{ campo }}</span> {% if antes is not None %}<span class="antes">{{ antes }}</span> <span aria-hidden="true">→</span> {% endif %}<span class="despues">{{ despues|default_if_none:"—" }}</span></div>{% empty %}<span class="tenue">—</span>{% endfor %}</td></tr>
-{% empty %}<tr><td colspan="5" class="vacio">Sin eventos.</td></tr>{% endfor %}
+<table class="tabla"><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Registro</th><th>Antes → después</th></tr></thead><tbody>
+{% for e in page.object_list %}<tr><td data-label="Fecha" class="num">{{ e.timestamp|date:"d/m/Y H:i:s" }}</td><td data-label="Usuario">{{ e.user.full_name|default:"Sistema" }}</td><td data-label="Acción"><span class="chip">{{ e.action }}</span>{% with t=e.action|accion_texto %}{% if t %}<small class="accion-texto">{{ t }}</small>{% endif %}{% endwith %}</td><td data-label="Registro"><small>{{ e.entity_type|entidad_texto }}</small> <a class="codigo-id" href="?q={{ e.entity_id|urlencode }}" title="Ver toda la historia de este registro"><code>{{ e.entity_id|truncatechars:12 }}</code></a></td><td data-label="Cambio" class="cambios">{% for campo, antes, despues in e|cambios %}<div><span class="cambio-campo">{{ campo }}</span> {% if antes is not None %}<span class="antes">{{ antes }}</span> <span aria-hidden="true">→</span> {% endif %}<span class="despues">{{ despues|default_if_none:"—" }}</span></div>{% empty %}<span class="tenue">—</span>{% endfor %}</td></tr>
+{% empty %}<tr><td colspan="5" class="vacio">Sin eventos{% if q or cat %} con este filtro. <a href="{% url 'web:auditoria' %}">Ver todo</a>{% endif %}.</td></tr>{% endfor %}
 </tbody></table></div></div>
 <div class="paginacion"><span class="resumen">Página {{ page.number }} de {{ page.paginator.num_pages }} · {{ page.paginator.count }} evento{{ page.paginator.count|pluralize }}</span><span class="paginas">{% if page.has_previous %}<a href="{% querystring pagina=page.previous_page_number %}">{% icono "izq" %} Anterior</a>{% endif %}{% if page.has_next %}<a href="{% querystring pagina=page.next_page_number %}">Siguiente {% icono "der" %}</a>{% endif %}</span></div>
 {% endblock %}
