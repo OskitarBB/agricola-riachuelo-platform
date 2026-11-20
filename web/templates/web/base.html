@@ -97,7 +97,7 @@
       {% block ayuda_pagina %}{% ayuda_pagina %}{% endblock %}
       {% block contenido %}{% endblock %}
     </main>
-    <footer class="pie no-imprimir"><span>© Agrícola Riachuelo S.A.C. · Monitoreo fitosanitario de la vid</span><span>·</span><span>Los colores indican el estado de revisión, nunca gravedad.</span></footer>
+    <footer class="pie no-imprimir"><span>© Agrícola Riachuelo S.A.C. · Monitoreo fitosanitario de la vid</span><span>·</span><span>Los colores indican el estado de revisión, nunca gravedad.</span>{% if SOPORTE_URL %}<span>·</span><a href="{{ SOPORTE_URL }}" target="_blank" rel="noopener">Reportar un problema</a>{% endif %}</footer>
   </div>
 </div>
 {% if puede.dashboard_ver and not user.must_change_password %}

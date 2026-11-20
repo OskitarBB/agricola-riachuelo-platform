@@ -209,3 +209,27 @@ class CabecerasDeSeguridad(TestCase):
     def test_htmx_sin_eval(self):
         c = login(Client(), F.user("s@x.pe", "SUPERVISOR"))
         self.assertContains(c.get(reverse("web:dashboard")), '"allowEval":false')
+
+
+class ReportarUnProblema(TestCase):
+    """v1.6.2: enlace al portal de soporte de Jira (14.7.10) en la Ayuda y en el pie de página."""
+
+    URL = "https://soporte.ejemplo/portal/1"
+
+    def setUp(self):
+        cache.clear()
+        self.w = F.world()
+
+    @override_settings(SOPORTE_URL=URL)
+    def test_ayuda_y_pie_enlazan_al_portal(self):
+        r = login(Client(), self.w.esp).get(reverse("web:ayuda"))
+        self.assertContains(r, "¿Algo no funciona?")
+        self.assertContains(r, f'href="{self.URL}" target="_blank" rel="noopener"', count=2)
+        r = login(Client(), self.w.sup).get(reverse("web:bandeja"))
+        self.assertContains(r, "Reportar un problema")
+
+    @override_settings(SOPORTE_URL="")
+    def test_sin_url_no_hay_enlace(self):
+        r = login(Client(), self.w.admin).get(reverse("web:ayuda"))
+        self.assertNotContains(r, "Reportar un problema")
+        self.assertNotContains(r, "¿Algo no funciona?")

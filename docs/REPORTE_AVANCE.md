@@ -414,3 +414,38 @@ auditoría de seguridad.
 - **Pendiente (fuera del código).**
   - Rotar las claves de la base de datos y de las fotos que se vieron en una captura de pantalla.
   - Poner privados los dos repositorios de GitHub.
+
+## v1.6.1 — 14/11/2026 · Aprobar cuentas de la app sin elegir rol y documentación con cuentas de prueba (ADR-W-014)
+
+- **Usuarios.** Las solicitudes que llegan desde la app se aprueban como «Operador de campo» sin casillas de rol (la
+  vista ignora cualquier `roles` enviado). «Roles» en Todas las cuentas solo aparece en cuentas de la web y solo ofrece
+  Especialista, Supervisor y Administrador (`RolesWebForm`); mensajes `ROLES_CUENTA_APP` y `ROLES_SOLO_WEB`.
+  Ayuda de la página actualizada.
+- **Manuales (web/manuales).**
+  - Documentación del sistema y guía de pruebas rehecha (33 págs.): cuentas de prueba, flujo de negocio,
+    infraestructura y ecosistema, herramientas, RF/RNF/RN contra el sistema actual, historias de usuario HU01–HU17,
+    solicitudes de cambio SC-02 a SC-09, guías CP-W/CP-A (nuevos CP-W35, CP-W36, CP-A21) y trazabilidad.
+  - Manuales de la web y de la app: recuadro «Cuentas de prueba» y textos de aprobación sin rol.
+  - Fuente del PDF en `docs/fuente_documentacion/`.
+- **Migraciones.** Ninguna. **App.** Sin cambios. **Dependencias.** Ninguna.
+- **Pruebas.** **307 pruebas OK** (2 actualizadas en `web/tests/test_views.py`).
+- **Pendiente.** Crear o verificar en el piloto las cuentas de prueba (testeador@… con los 3 roles de la web y
+  testeador2@… como operador), activas y sin contraseña temporal.
+
+## v1.6.2 — 19/11/2026 · Enlace «Reportar un problema» al portal de soporte (Jira Service Management)
+
+- **Qué.** Enlace al portal de soporte del servicio (14.7.10 del informe) en dos lugares: una tarjeta «¿Algo no
+  funciona?» con el botón «Reportar un problema» en **Ayuda y manuales**, y el enlace «Reportar un problema» en el **pie
+  de página** de todas las pantallas. Abre en otra pestaña (`target="_blank" rel="noopener"`). La tarjeta explica cuándo
+  elegir INC o una solicitud SOL, qué anotar y el horario de atención (lunes a sábado, 06:00–14:00, hora de Lima).
+- **Configuración.** Nueva variable `SOPORTE_URL` (por defecto el portal del piloto en Jira; vacía = no se muestra el
+  enlace) en `config/settings.py`, `.env.example` y `deploy/env.piloto.plantilla`. Se expone en
+  `web/context_processors.py` como constante: **sin consultas nuevas** (la bandeja sigue en 6).
+- **Archivos.** `config/settings.py`, `web/context_processors.py`, `web/templates/web/base.html`,
+  `web/templates/web/ayuda.html`, `web/tests/test_ayuda.py`, `.env.example`, `deploy/env.piloto.plantilla`.
+- **Reglas.** W-01 y W-17 (solo HTML, sin JavaScript en línea ni CDN); el enlace externo no requiere cambios de CSP.
+- **Migraciones.** Ninguna. **App.** Sin cambios. **Dependencias.** Ninguna.
+- **Pruebas.** `check` sin problemas, `makemigrations --check` sin cambios y **309 pruebas OK** (13 omitidas; 2 nuevas en
+  `ReportarUnProblema`: la Ayuda y el pie enlazan al portal; sin `SOPORTE_URL` no aparece el enlace).
+- **Despliegue.** `git pull && bash deploy/actualizar.sh` en el VPS. Si se cambia el portal, definir `SOPORTE_URL` en
+  `.env.piloto`.

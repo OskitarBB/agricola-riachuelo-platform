@@ -83,8 +83,14 @@ class CorrectionForm(DecisionForm):
     expected_review_id = forms.UUIDField(widget=forms.HiddenInput)
 
 
-class ApproveForm(forms.Form):
-    roles = forms.MultipleChoiceField(choices=Role.choices, widget=forms.CheckboxSelectMultiple)
+ROLES_WEB = [(r.value, r.label) for r in (Role.ESPECIALISTA_FITOSANITARIO, Role.SUPERVISOR, Role.ADMINISTRADOR)]
+
+
+class RolesWebForm(forms.Form):
+    """v1.6.1 (ADR-W-014): roles de una cuenta de la web. «Operador de campo» no se ofrece: las cuentas de la app
+    nacen con ese rol (registro en la app o «Nueva cuenta» → «App móvil») y no se cambian aquí."""
+
+    roles = forms.MultipleChoiceField(choices=ROLES_WEB, widget=forms.CheckboxSelectMultiple)
 
 
 class NuevaCuentaForm(forms.Form):
@@ -93,7 +99,7 @@ class NuevaCuentaForm(forms.Form):
 
     WEB, APP = "WEB", "APP"
     TIPOS = [(WEB, "Plataforma web"), (APP, "App móvil")]
-    ROLES_WEB = [(r.value, r.label) for r in (Role.ESPECIALISTA_FITOSANITARIO, Role.SUPERVISOR, Role.ADMINISTRADOR)]
+    ROLES_WEB = ROLES_WEB
 
     tipo = forms.ChoiceField(label="Tipo de cuenta", choices=TIPOS, initial=WEB, widget=forms.RadioSelect)
     full_name = forms.CharField(label="Nombre completo", max_length=150, widget=forms.TextInput(attrs={

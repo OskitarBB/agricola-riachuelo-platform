@@ -52,14 +52,14 @@
 </div>
 
 <h2>{% icono "user-plus" %} Solicitudes pendientes de aprobación <span class="chip oro">{{ pendientes|length }}</span></h2>
-<p class="tenue nota-roles">Llegan desde la app. Para un operador marca solo «Operador de campo»; para la web, especialista, supervisor o administrador.</p>
+<p class="tenue nota-roles">Llegan desde la app móvil. Al aprobarlas quedan como «Operador de campo» (solo app); no se elige rol. Las cuentas de la web se crean con «Nueva cuenta».</p>
 {% for u in pendientes %}
 <div class="solicitud">
   {% avatar u %}
   <div>
     <strong>{{ u.full_name }}</strong> <small class="tenue">· {{ u.email }} · código {{ u.employee_code|default:"—" }} · {{ u.phone|default:"sin celular" }} · solicitado {{ u.created_at|date:"d/m/Y H:i" }}</small>
     <form method="post" action="{% url 'web:usuario_accion' u.pk 'aprobar' %}" id="aprobar-{{ u.pk }}">{% csrf_token %}
-      <div class="roles-chips">{% for c in approve_form.roles %}<label>{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div>
+      <div class="roles-chips"><span class="chip">{% icono "telefono" %} Operador de campo · app móvil</span></div>
     </form>
   </div>
   <div class="fila-botones">
@@ -86,8 +86,8 @@
     <form method="post" action="{% url 'web:usuario_accion' u.pk 'contrasena-temporal' %}" data-confirmar="¿Dar una contraseña temporal a {{ u.full_name }}? Se mostrará una sola vez y se cerrará su sesión en la app.">{% csrf_token %}<button class="btn btn-secundario chico">{% icono "llave" %} Contraseña temporal</button></form>{% endif %}
     {% if u.status == 'BLOQUEADO' %}<form method="post" action="{% url 'web:usuario_accion' u.pk 'desbloquear' %}">{% csrf_token %}<button class="btn btn-secundario chico">{% icono "desbloquear" %} Desbloquear</button></form>{% endif %}
     {% endif %}
-    {% if u.status == 'ACTIVO' or u.status == 'BLOQUEADO' %}<details class="roles-editor"><summary class="btn btn-fantasma chico">{% icono "escudo" %} Roles</summary>
-      <form method="post" action="{% url 'web:usuario_accion' u.pk 'roles' %}">{% csrf_token %}<small class="tenue">«Operador de campo» va solo (app).</small>{% for value, label in roles_choices %}<label><input type="checkbox" name="roles" value="{{ value }}" {% if value in u.roles %}checked{% endif %}> {{ label }}</label>{% endfor %}<button class="btn btn-primario chico" style="margin-top: 8px; width: 100%">{% icono "guardar" %} Guardar roles</button></form></details>{% endif %}
+    {% if u.status == 'ACTIVO' or u.status == 'BLOQUEADO' %}{% if 'OPERADOR_CAMPO' not in u.roles %}<details class="roles-editor"><summary class="btn btn-fantasma chico">{% icono "escudo" %} Roles</summary>
+      <form method="post" action="{% url 'web:usuario_accion' u.pk 'roles' %}">{% csrf_token %}<small class="tenue">Roles de la web (se suman).</small>{% for value, label in roles_choices %}<label><input type="checkbox" name="roles" value="{{ value }}" {% if value in u.roles %}checked{% endif %}> {{ label }}</label>{% endfor %}<button class="btn btn-primario chico" style="margin-top: 8px; width: 100%">{% icono "guardar" %} Guardar roles</button></form></details>{% endif %}{% endif %}
   </div></td></tr>{% endfor %}
 </tbody></table></div></div>
 {% endblock %}

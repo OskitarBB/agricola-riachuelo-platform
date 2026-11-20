@@ -35,9 +35,9 @@ from revision import services as revision
 from revision.models import CON_AVISO, DECIDIBLES, Case, ReviewStatus
 from web import messages as M
 from web import auditoria_textos, ayudas, queries
-from web.forms import (ApproveForm, AsignarContrasenaForm, CorrectionForm, DecisionForm, DividirForm, EditarCuentaForm,
+from web.forms import (ROLES_WEB, AsignarContrasenaForm, CorrectionForm, DecisionForm, DividirForm, EditarCuentaForm,
                        FiltroCasosForm, FiltroDescartadasForm, HileraForm, HilerasForm, LoginForm, LoteForm,
-                       MarcadorForm, NuevaCuentaForm, RecipientForm, SegmentoForm)
+                       MarcadorForm, NuevaCuentaForm, RecipientForm, RolesWebForm, SegmentoForm)
 from web.permissions import can, web_view
 
 
@@ -584,8 +584,7 @@ def _contexto_usuarios(form_nueva=None):
     pendientes = User.objects.filter(status=AccountStatus.PENDIENTE_APROBACION).order_by("created_at")
     todos = User.objects.prefetch_related("user_roles").order_by("full_name")
     solicitudes = PasswordResetRequest.objects.filter(status=PasswordResetRequest.Status.PENDIENTE)
-    return {"pendientes": pendientes, "todos": todos, "solicitudes": solicitudes, "approve_form": ApproveForm(),
-            "roles_choices": Role.choices, "form_nueva": form_nueva or NuevaCuentaForm()}
+    return {"pendientes": pendientes, "todos": todos, "solicitudes": solicitudes, "roles_choices": ROLES_WEB, "form_nueva": form_nueva or NuevaCuentaForm()}
 
 
 @web_view("usuarios.gestionar")
@@ -656,15 +655,19 @@ def usuario_editar(request, pk):
 def usuario_accion(request, pk, accion):
     try:
         if accion == "aprobar":
-            form = ApproveForm(request.POST)
-            if not form.is_valid():
-                raise ValidationError("Elige al menos un rol.")
-            cuentas.approve_user(pk, request.user, form.cleaned_data["roles"])
-            messages.success(request, M.CUENTA_APROBADA)
+            # v1.6.1 (ADR-W-014): las solicitudes llegan desde la app; se aprueban como «Operador de campo» sin elegir
+            # rol (los roles de la web son para cuentas creadas con «Nueva cuenta»). Lo enviado en «roles» se ignora.
+            cuentas.approve_user(pk, request.user, [Role.OPERADOR_CAMPO])
+            messages.success(request, M.CUENTA_APROBADA_APP)
         elif accion == "roles":
-            form = ApproveForm(request.POST)
+            cuenta = get_object_or_404(User, pk=pk)
+            if Role.OPERADOR_CAMPO in cuenta.roles:
+                raise ValidationError(M.ROLES_CUENTA_APP)
+            if Role.OPERADOR_CAMPO in request.POST.getlist("roles"):
+                raise ValidationError(M.ROLES_SOLO_WEB)
+            form = RolesWebForm(request.POST)
             if not form.is_valid():
-                raise ValidationError("Elige al menos un rol.")
+                raise ValidationError("Elige al menos un rol de la web.")
             cuentas.set_roles(pk, request.user, form.cleaned_data["roles"])
             messages.success(request, M.CUENTA_ACTUALIZADA)
         elif accion in ("rechazar", "bloquear", "desbloquear"):

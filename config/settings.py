@@ -35,6 +35,8 @@ else:
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["*"] if APP_ENV == "dev" else ["localhost", "127.0.0.1"])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", default="http://localhost:8000")  # enlaces de los avisos
+# v1.6.2: portal de soporte (Jira Service Management, 14.7.10) para «Reportar un problema». Vacío = sin enlace.
+SOPORTE_URL = env("SOPORTE_URL", default="https://oscoscantonio.atlassian.net/servicedesk/customer/portal/1")
 
 INSTALLED_APPS = [
     "django.contrib.admin",

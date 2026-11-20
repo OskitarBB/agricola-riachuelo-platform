@@ -21,6 +21,11 @@
   <h2>{% icono "check" %} ¿Vas a probar el sistema?</h2>
   <p>La <strong>Documentación del sistema y guía de pruebas</strong> lista cada requerimiento con los pasos para comprobarlo y el resultado esperado. Empieza por la sección «Antes de probar»: explica qué acciones son reales (avisos de Telegram, borrados) y cómo hacerlas sin afectar el trabajo del fundo.</p>
 </div>
+{% if SOPORTE_URL %}<div class="tarjeta plana soporte-nota">
+  <h2>{% icono "alerta" %} ¿Algo no funciona?</h2>
+  <p>Repórtalo en el <strong>portal de soporte</strong>. Para una falla elige «INC - Reportar un incidente del sistema»; para cuentas, celulares, catálogos, destinatarios, reportes o capacitación elige la solicitud SOL que corresponda. Anota qué hacías, la hora y, si puedes, una captura. Atención: lunes a sábado de 06:00 a 14:00 (hora de Lima).</p>
+  <p><a class="btn btn-primario" href="{{ SOPORTE_URL }}" target="_blank" rel="noopener">{% icono "abrir" %} Reportar un problema</a></p>
+</div>{% endif %}
 <h2 class="titulo-seccion">{% icono "usuarios" %} Primeros pasos según tu rol</h2>
 <div class="rejilla tres">
   <div class="tarjeta plana"><h3>{% icono "escudo" %} Administrador</h3><ol class="pasos-ayuda"><li>Crea o aprueba las cuentas en <strong>Usuarios</strong>.</li><li>Revisa lotes e hileras en <strong>Catálogos</strong>.</li><li>Registra a quién avisar en <strong>Destinatarios de avisos</strong> y envía una prueba.</li><li>Sigue el trabajo en <strong>Panel</strong>, <strong>Sesiones</strong> y <strong>Auditoría</strong>.</li></ol></div>

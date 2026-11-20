@@ -16,6 +16,11 @@ AVISO_SIN_DESTINATARIOS = "No hay destinatarios activos para este lote: no se en
 CASO_MANUAL_ABIERTO = "Caso abierto para revisión."
 TAREA_REENCOLADA = "La tarea volvió a la cola de análisis."
 CUENTA_APROBADA = "Cuenta aprobada."
+CUENTA_APROBADA_APP = "Cuenta aprobada como «Operador de campo»: ya puede ingresar en la app móvil."
+ROLES_CUENTA_APP = ("Es una cuenta de la app móvil: solo tiene el rol «Operador de campo». Si la persona también usará "
+                    "la web, créale otra cuenta con «Nueva cuenta» → «Plataforma web» y otro correo.")
+ROLES_SOLO_WEB = ("«Operador de campo» es solo para cuentas de la app móvil: elige especialista, supervisor o "
+                  "administrador.")
 CUENTA_ACTUALIZADA = "Cuenta actualizada."
 CUENTA_EDITADA = "Datos de {nombre} guardados."
 CUENTA_SIN_CAMBIOS = "No había cambios que guardar."

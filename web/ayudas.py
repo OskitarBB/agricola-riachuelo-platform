@@ -137,10 +137,10 @@ AYUDAS = {
     "usuarios": {
         "titulo": "Usuarios",
         "pasos": [
-            "«Solicitudes pendientes»: elige el rol y pulsa «Aprobar», o «Rechazar».",
+            "«Solicitudes pendientes» (llegan desde la app): pulsa «Aprobar» —la cuenta queda como «Operador de campo»— o «Rechazar».",
             "«Nueva cuenta»: nombre, correo, tipo y roles → «Crear cuenta y generar contraseña temporal».",
             "La contraseña temporal se muestra una sola vez: anótala y entrégala en persona.",
-            "En «Todas las cuentas»: «Roles», «Contraseña temporal», «Bloquear» o «Desbloquear».",
+            "En «Todas las cuentas»: «Roles» (solo cuentas de la web), «Contraseña temporal», «Bloquear» o «Desbloquear».",
         ],
         "si_falla": [
             "«El correo ya está registrado»: busca a la persona en «Todas las cuentas».",

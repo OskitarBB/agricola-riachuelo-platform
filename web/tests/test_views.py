@@ -282,13 +282,17 @@ class Administracion(TestCase):
         self.w = F.world()
         self.c = login(Client(), self.w.admin)
 
-    def test_aprobar_cuenta_con_roles(self):
+    def test_aprobar_solicitud_de_la_app_queda_como_operador(self):
+        """v1.6.1 (ADR-W-014): no se elige rol; aunque se envíe uno de la web, la cuenta queda como operador."""
         nuevo = F.user("nuevo@x.pe", status=AccountStatus.PENDIENTE_APROBACION)
+        r = self.c.get(reverse("web:usuarios"))
+        self.assertContains(r, "Operador de campo · app móvil")  # la solicitud no ofrece casillas de rol
+        self.assertNotContains(r, '<input type="checkbox" name="roles" value="OPERADOR_CAMPO"')
         r = self.c.post(reverse("web:usuario_accion", args=[nuevo.pk, "aprobar"]), {"roles": [Role.SUPERVISOR]})
         self.assertRedirects(r, reverse("web:usuarios"))
         nuevo = User.objects.get(pk=nuevo.pk)
         self.assertEqual((nuevo.status, set(nuevo.roles), nuevo.approved_by),
-                         (AccountStatus.ACTIVO, {Role.SUPERVISOR}, self.w.admin))
+                         (AccountStatus.ACTIVO, {Role.OPERADOR_CAMPO}, self.w.admin))
 
     def test_contrasena_temporal_revoca_la_app(self):
         from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
@@ -410,15 +414,20 @@ class Administracion(TestCase):
 
     def test_operador_no_se_combina_con_roles_de_la_web(self):
         nuevo = F.user("mix@x.pe", status=AccountStatus.PENDIENTE_APROBACION)
-        r = self.c.post(reverse("web:usuario_accion", args=[nuevo.pk, "aprobar"]),
-                        {"roles": [Role.OPERADOR_CAMPO, Role.ESPECIALISTA_FITOSANITARIO]}, follow=True)
-        self.assertContains(r, "va solo")
+        self.c.post(reverse("web:usuario_accion", args=[nuevo.pk, "aprobar"]),
+                    {"roles": [Role.OPERADOR_CAMPO, Role.ESPECIALISTA_FITOSANITARIO]}, follow=True)
         nuevo = User.objects.get(pk=nuevo.pk)
-        self.assertEqual((nuevo.status, set(nuevo.roles)), (AccountStatus.PENDIENTE_APROBACION, set()))
+        self.assertEqual((nuevo.status, set(nuevo.roles)), (AccountStatus.ACTIVO, {Role.OPERADOR_CAMPO}))
+        # A una cuenta de la app no se le cambian los roles…
         r = self.c.post(reverse("web:usuario_accion", args=[self.w.op.pk, "roles"]),
-                        {"roles": [Role.OPERADOR_CAMPO, Role.SUPERVISOR]}, follow=True)
-        self.assertContains(r, "va solo")
+                        {"roles": [Role.SUPERVISOR]}, follow=True)
+        self.assertContains(r, "cuenta de la app móvil")
         self.assertEqual(set(User.objects.get(pk=self.w.op.pk).roles), {Role.OPERADOR_CAMPO})
+        # …y a una de la web no se le agrega «Operador de campo».
+        r = self.c.post(reverse("web:usuario_accion", args=[self.w.sup.pk, "roles"]),
+                        {"roles": [Role.OPERADOR_CAMPO, Role.SUPERVISOR]}, follow=True)
+        self.assertContains(r, "solo para cuentas de la app")
+        self.assertEqual(set(User.objects.get(pk=self.w.sup.pk).roles), {Role.SUPERVISOR})
 
     def test_django_admin_no_crea_usuarios(self):
         from django.contrib import admin
