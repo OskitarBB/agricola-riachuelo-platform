@@ -35,8 +35,10 @@ ia/inference/weights/*
 *.pt
 *.onnx
 
-# Respaldos de la base de datos (python manage.py respaldo): nunca a Git
+# Respaldos de la base de datos (python manage.py respaldo y deploy/respaldo): nunca a Git
 respaldos/
+# Logs exportados en el VPS por deploy/respaldo/exportar_logs.sh (/srv/riachuelo/logs)
+/logs/
 
 # Paquete de despliegue (scripts/empaquetar.*) y variables del VPS
 *.tar.gz

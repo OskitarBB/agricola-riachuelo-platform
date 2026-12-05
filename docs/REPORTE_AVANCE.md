@@ -449,3 +449,49 @@ auditoría de seguridad.
   `ReportarUnProblema`: la Ayuda y el pie enlazan al portal; sin `SOPORTE_URL` no aparece el enlace).
 - **Despliegue.** `git pull && bash deploy/actualizar.sh` en el VPS. Si se cambia el portal, definir `SOPORTE_URL` en
   `.env.piloto`.
+
+## Operación — 04/12/2026 · Respaldo semanal automático de la base en el VPS (SLA-09, CP-W68)
+
+- **Qué.** Nueva carpeta `deploy/respaldo/`: un timer de systemd (`riachuelo-respaldo`, domingo 03:30 Lima = 08:30 UTC)
+  ejecuta `respaldar.sh`, que hace `pg_dump -Fc --schema=public --no-owner --no-privileges` con un contenedor efímero
+  `postgres:17-alpine` (0,5 CPU, 512 MB), valida con `pg_restore --list` (41 tablas), guarda en
+  `/srv/riachuelo/respaldos/AAAA/riachuelo_AAAA-MM-DD_HHMM.dump` (600/700) con `.sha256`, aplica retención
+  (8 semanales + 3 mensuales), copia opcional con `rclone`, exporta los logs de la semana (`exportar_logs.sh`,
+  12 semanas), escribe `respaldo.log` y `ultimo_estado.json` y avisa por Telegram. `probar_restauracion.sh` restaura
+  en un PostgreSQL aislado y deja el informe para CP-W68. `restaurar_en_produccion.md`: procedimiento manual de
+  emergencia (proyecto nuevo de Supabase, ≤ 4 h). Reemplaza en el VPS a `manage.py respaldo`, que no funciona dentro
+  del contenedor (sin `pg_dump` y con disco de solo lectura).
+- **Seguridad.** `DATABASE_URL` no aparece en la línea de comandos ni en los logs (variables `PG*` en un archivo 600
+  pasado con `--env-file`; el token de Telegram va por la entrada estándar de `curl`). El borrado por retención solo
+  actúa sobre nombres exactos dentro de la carpeta de respaldos y nunca sigue enlaces. No toca web/worker, Traefik ni
+  otros sistemas del VPS; sin `prune`.
+- **Configuración.** Nuevas variables opcionales `RESPALDO_TELEGRAM_CHAT_ID` y `RESPALDO_RCLONE_DESTINO` en
+  `deploy/env.piloto.plantilla`. `/logs/` agregado a `.gitignore` y `.dockerignore` (los logs exportados no van a git
+  ni a la imagen).
+- **Archivos.** `deploy/respaldo/` (`respaldar.sh`, `probar_restauracion.sh`, `exportar_logs.sh`, `comun.sh`,
+  `instalar_respaldo.sh`, `riachuelo-respaldo.service`, `riachuelo-respaldo.timer`, `LEEME.md`,
+  `restaurar_en_produccion.md`), `deploy/env.piloto.plantilla`, `deploy/LEEME.md`, `.gitignore`, `.dockerignore`.
+- **Migraciones.** Ninguna. **App.** Sin cambios. **Código Python.** Sin cambios. **Dependencias.** Ninguna en la
+  imagen; en el VPS se descarga `postgres:17-alpine`.
+- **Pruebas.** `bash -n` y `shellcheck` sin advertencias en los 5 scripts; prueba en seco con un `docker` falso
+  (38 comprobaciones: nombres, permisos, sha256, retención, log, JSON, Telegram, fallas de `pg_dump`, servidor 18,
+  validación, tiempo máximo, bloqueo, rutas peligrosas y prueba de restauración). Falta la prueba real en el VPS.
+- **Despliegue.** En el VPS: `cd /srv/riachuelo && git pull && bash deploy/respaldo/instalar_respaldo.sh`, luego
+  `systemctl start riachuelo-respaldo.service` y `bash deploy/respaldo/probar_restauracion.sh` (deploy/respaldo/LEEME.md).
+- **Segunda iteración (05/12/2026, tras la revisión independiente: 88/100, sin bloqueantes).**
+  Retención por **semana ISO** (el más reciente de cada una de las últimas 8 semanas + el último de cada mes de
+  3 meses; nunca se borra nada de menos de 8 días, así las pruebas manuales no desplazan el historial). Aviso a
+  **Jira** por webhook entrante (`avisar_jira` en `comun.sh`; eventos `respaldo_ok`, `respaldo_fallido`,
+  `restauracion_fallida`; variables `RESPALDO_JIRA_WEBHOOK_URL`/`_TOKEN`, comentadas en la plantilla; `jira=` en
+  `respaldo.log`). `exportar_logs.sh` nombra `AAAA-MM-DD_HHMM_<motivo>.log.gz` y **`actualizar.sh` exporta los logs
+  antes de recrear los contenedores** (si falla, sigue). `desinstalar.sh` quita el timer y advierte que borra los
+  respaldos. `TimeoutStartSec=70min` y tope de 2400 s para `RESPALDO_TIMEOUT`; `--init` en los `docker run`; rc 137
+  distingue memoria de tiempo; `probar_restauracion.sh` lee `RESPALDO_IMAGEN` de `.env.piloto` y limita
+  `pg_restore` a 1 h; `sanear` oculta `db.<ref>.supabase.co` y URLs de webhook; se rechaza la conexión directa
+  (solo IPv6 en Free); `curl` deja de ser obligatorio; `deploy/respaldo/` fuera de la imagen (`.dockerignore`).
+  Pruebas: `bash -n` y `shellcheck` sin advertencias nuevas; prueba en seco con **PostgreSQL real** (cliente y
+  servidor 16 portables detrás de un `docker` falso): respaldo de 41 tablas, falla de `pg_dump` → `jira=enviado`,
+  retención con 19 archivos (15 conservados, 4 borrados, enlace simbólico y archivo ajeno intactos), restauración
+  completa (41/41 tablas, filas y trigger de auditoría) y con sha256 alterado → FALLA + aviso a Jira, exportación de
+  logs con motivo y retención, y sin fugas de la contraseña ni del token en archivos o salidas.
+  Sigue faltando la prueba real en el VPS (la ejecuta el propietario).

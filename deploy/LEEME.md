@@ -42,7 +42,14 @@ Actualizar el código: subir un nuevo `riachuelo-plataforma.tar.gz` y
 2. En `/gestion/` → Modelos de IA: crear la configuración activa (clases, imgsz, umbrales).
 3. `bash actualizar.sh`. Las fotos que esperaban en cola se analizan solas.
 
+## Respaldo semanal de la base
+
+El timer `riachuelo-respaldo` hace un `pg_dump` cada domingo a las 03:30 (Lima) en `/srv/riachuelo/respaldos/`, con
+retención, aviso por Telegram y prueba de restauración. Instalación, verificación y riesgos:
+[`respaldo/LEEME.md`](respaldo/LEEME.md). Emergencias: [`respaldo/restaurar_en_produccion.md`](respaldo/restaurar_en_produccion.md).
+
 ## Retirar al terminar el proyecto
 
-`bash /srv/riachuelo/deploy/desinstalar.sh` → borra contenedores, imágenes y `/srv/riachuelo`. OpenClaw y Traefik
+`bash /srv/riachuelo/deploy/desinstalar.sh` → borra contenedores, imágenes y `/srv/riachuelo` (**respaldos incluidos**:
+cópialos antes y quita el timer con `bash /srv/riachuelo/deploy/respaldo/instalar_respaldo.sh --desinstalar`). OpenClaw y Traefik
 quedan intactos. Quitar después el registro DNS `monitoreo` en Hostinger.

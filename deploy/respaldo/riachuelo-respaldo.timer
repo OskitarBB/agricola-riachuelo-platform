@@ -1,0 +1,21 @@
+# deploy/respaldo/riachuelo-respaldo.timer — Dispara riachuelo-respaldo.service una vez por semana.
+#
+# El reloj del VPS está en UTC. Domingo 03:30 en Lima (UTC−5, sin horario de verano) = domingo 08:30 UTC.
+# Por qué domingo de madrugada: el domingo no hay horario de soporte (lunes a sábado, 06:00–14:00 Lima) y
+# normalmente no hay monitoreo de campo, así que el respaldo recoge la semana completa con la base quieta; queda a más de 27 h del trabajo pesado de otro sistema
+# del VPS (lunes 07:00 Lima) y deja el domingo para reaccionar si falla, antes de que empiece la semana.
+# Persistent=true: si el VPS estaba apagado a esa hora, corre al encender. RandomizedDelaySec: hasta 10 min de
+# variación para no coincidir al segundo con otras tareas programadas.
+[Unit]
+Description=Riachuelo: respaldo semanal de la base (domingo 03:30 hora de Lima)
+Documentation=file:///srv/riachuelo/deploy/respaldo/LEEME.md
+
+[Timer]
+OnCalendar=Sun *-*-* 08:30:00 UTC
+Persistent=true
+RandomizedDelaySec=10min
+AccuracySec=1min
+Unit=riachuelo-respaldo.service
+
+[Install]
+WantedBy=timers.target

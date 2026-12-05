@@ -1,0 +1,25 @@
+# deploy/respaldo/riachuelo-respaldo.service — Respaldo semanal de la base del piloto (lo dispara el timer).
+# Lo instala deploy/respaldo/instalar_respaldo.sh en /etc/systemd/system/. Prueba manual:
+#   systemctl start riachuelo-respaldo.service && journalctl -u riachuelo-respaldo -n 50 --no-pager
+#
+# Nice e IOSchedulingClass bajan la prioridad del script (sha256, rclone, gzip de logs). El pg_dump corre en un
+# contenedor efímero que Docker pone fuera de esta unidad: a ese lo limitan --cpus 0.5, --memory 512m y
+# --cpu-shares 256 dentro de respaldar.sh.
+[Unit]
+Description=Riachuelo: respaldo semanal de la base del piloto (pg_dump en contenedor efimero)
+Documentation=file:///srv/riachuelo/deploy/respaldo/LEEME.md
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/bash /srv/riachuelo/deploy/respaldo/respaldar.sh
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=yes
+NoNewPrivileges=yes
+# pg_dump tiene hasta 30 min (RESPALDO_TIMEOUT, tope 40); suma validación 10, rclone 17 y logs 5 → 70 min.
+TimeoutStartSec=70min
+SyslogIdentifier=riachuelo-respaldo
