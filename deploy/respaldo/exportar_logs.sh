@@ -6,7 +6,7 @@
 #    porque al recrearlos Docker borra sus logs)
 #
 # Escribe /srv/riachuelo/logs/AAAA-MM-DD_HHMM_<motivo>.log.gz (permisos 600, carpeta 700) con
-# «docker compose logs --since 7d --timestamps web worker» y borra los de más de 12 semanas (RESPALDO_LOGS_SEMANAS).
+# «docker compose logs --since 168h --timestamps web worker» y borra los de más de 12 semanas (RESPALDO_LOGS_SEMANAS).
 # Solo lee los logs del proyecto «riachuelo»: no reinicia ni toca contenedores. Docker guarda como máximo
 # 10 MB × 3 por contenedor (docker-compose.yml), así que en una semana muy activa el archivo puede empezar después
 # de 7 días atrás. Los logs pueden tener correos y direcciones IP: no se suben a git ni se comparten.
@@ -31,7 +31,8 @@ trap 'rm -f -- "$ERR"; borrar_dentro "$LOGS_REAL" "$PARCIAL" || true' EXIT
 
 cd "$DEPLOY_DIR"
 [ -f docker-compose.yml ] || { echo "No encuentro $DEPLOY_DIR/docker-compose.yml" >&2; exit 1; }
-docker compose logs --no-color --timestamps --since 7d web worker 2>"$ERR" | gzip -6 > "$PARCIAL" \
+# Docker solo acepta h, m y s en --since («7d» da «failed to parse value as time or duration»): 7 días = 168h.
+docker compose logs --no-color --timestamps --since 168h web worker 2>"$ERR" | gzip -6 > "$PARCIAL" \
   || { echo "docker compose logs falló: $(tail -n 3 "$ERR" | sanear)" >&2; exit 1; }
 gzip -t "$PARCIAL"
 mv -- "$PARCIAL" "$DESTINO"

@@ -495,3 +495,16 @@ auditoría de seguridad.
   completa (41/41 tablas, filas y trigger de auditoría) y con sha256 alterado → FALLA + aviso a Jira, exportación de
   logs con motivo y retención, y sin fugas de la contraseña ni del token en archivos o salidas.
   Sigue faltando la prueba real en el VPS (la ejecuta el propietario).
+- **Instalación y prueba real en el VPS (05/12/2026, 04:38 Lima).** `git pull` (`59094b9`), `docker pull
+  postgres:17-alpine` e `instalar_respaldo.sh`: timer activo (próximo: domingo 06/12, 08:30 UTC). Primer respaldo
+  manual **OK**: `riachuelo_2026-12-05_0438.dump`, 399 KB, 41 tablas, servidor PostgreSQL 17.11, 8 s.
+  `probar_restauracion.sh` **OK (evidencia CP-W68)**: 41/41 tablas, filas clave (users 12, field_lots 13,
+  monitoring_sessions 10, captures 255, review_cases 59, human_reviews 6, notifications 20, audit_events 1148),
+  trigger de auditoría presente, 0 errores, restauración 4 s y prueba completa 22 s (meta SLA-09 ≤ 4 h).
+  **Falla encontrada:** `logs=falla`, porque `docker compose logs --since 7d` no es válido (Docker solo acepta h, m y s:
+  «failed to parse value as time or duration: "7d"»); la prueba en seco no lo detectó porque usaba un `docker` falso.
+  **Corrección:** `--since 168h` en `exportar_logs.sh` (y en `LEEME.md`). Sin cambios de Python, migraciones ni
+  imagen: en el VPS basta `git pull` (no hace falta reinstalar el timer ni `actualizar.sh`). Coincidencia revisada:
+  el mantenimiento mensual de otro sistema del VPS (primer domingo, 08:30 UTC) solo borra sus propias imágenes,
+  imágenes colgantes y caché de build vieja; no afecta a `postgres:17-alpine` ni al respaldo (8 s), así que el
+  horario se mantiene.

@@ -167,7 +167,7 @@ de la regla. Si la llamada falla, el respaldo no se marca como fallido; el log a
 ## Logs exportados
 
 `exportar_logs.sh [semanal|despliegue|manual]` guarda `/srv/riachuelo/logs/AAAA-MM-DD_HHMM_<motivo>.log.gz` (600) con
-`docker compose logs --since 7d --timestamps web worker` y borra los de más de 12 semanas. Lo llaman `respaldar.sh`
+`docker compose logs --since 168h --timestamps web worker` y borra los de más de 12 semanas. Lo llaman `respaldar.sh`
 («semanal») y `deploy/actualizar.sh` («despliegue») **antes** de recrear los contenedores, porque al recrearlos Docker
 borra sus logs. Buscar un código de soporte: `zgrep <traceId> /srv/riachuelo/logs/*.log.gz`.
 
