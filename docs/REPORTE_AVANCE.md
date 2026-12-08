@@ -508,3 +508,36 @@ auditoría de seguridad.
   el mantenimiento mensual de otro sistema del VPS (primer domingo, 08:30 UTC) solo borra sus propias imágenes,
   imágenes colgantes y caché de build vieja; no afecta a `postgres:17-alpine` ni al respaldo (8 s), así que el
   horario se mantiene.
+
+## v1.6.3 — 07/12/2026 · Enlace estable `/soporte/` para la app y «Código de soporte» en errores y Auditoría (ADR-W-015, SC-11)
+
+- **Qué (1): enlace estable.** Nueva ruta pública `GET /soporte/` que redirige (302) al portal configurado en
+  `SOPORTE_URL`. La app móvil 0.6.2 abre esta ruta desde su nueva pantalla «Soporte» en vez de la URL de Jira: si el
+  portal cambia, basta con cambiar `SOPORTE_URL` en el servidor, sin otro APK. Sin `SOPORTE_URL` → 404; POST → 405.
+  El destino sale solo de la configuración (se ignora `?next=`): no es una redirección abierta. Es pública como
+  `login`, así que se agrega a `PUBLIC` en `web/tests/test_views.py` (única excepción permitida a W-07).
+- **Qué (2): código de soporte** (cambios C-01, C-02, C-05 y C-06 de `14-soporte-jira-incidentes-sla-y-logs.md` §8
+  de la documentación del sistema):
+  - **C-01.** `handler500` propio (`web.errors.server_error`): la página 500 muestra «Código de soporte: xxxx» (el
+    traceId de la petición) y el enlace «Reportar un problema». Se renderiza sin procesadores de contexto (la base puede
+    estar caída) y, si la plantilla fallara, responde texto plano. Las páginas 404 y 403 también muestran el código.
+  - **C-02.** El aviso de «Error del servidor» de HTMX agrega «Código de soporte: xxxx» (cabecera `X-Trace-Id`).
+  - **C-05.** Auditoría busca también por código de soporte (`trace_id`) y lo muestra bajo la fecha de cada evento; al
+    hacer clic se ven todos los eventos de esa misma petición.
+  - **C-06.** `GET /api/v1/health` con 200 y rápido se escribe en nivel DEBUG (como los sondeos de la web): el
+    registro deja de llenarse con los chequeos de la app y del monitor, y la retención de 12 semanas rinde más.
+- **Texto.** En el login, «las fotos que toma la mochila de captura» → «las fotos que toma el soporte de captura» (P-18).
+- **Archivos.** `web/views.py`, `web/urls.py`, `web/errors.py`, `config/urls.py`, `diagnostico/middleware.py`,
+  `web/static/web/app.js`, `web/templates/500.html`, `web/templates/404.html`, `web/templates/web/403.html`,
+  `web/templates/web/auditoria.html`, `web/templates/web/login.html`, `web/tests/test_views.py`,
+  `web/tests/test_ayuda.py`, `docs/adr/ADR-W-015-enlace-estable-de-soporte.md`.
+- **Reglas.** W-01 y W-17 (el cambio de JavaScript va en `app.js`; `500.html` sigue sin JavaScript); sin consultas
+  nuevas en la bandeja (sigue en 6); sin cambios de CSP. C-04 (salud ampliada) y C-07 quedan fuera: necesitan SC-10.
+- **Migraciones.** Ninguna (`trace_id` ya existía en `audit_events`). **Dependencias.** Ninguna.
+- **App.** 0.6.2 usa `/soporte/` (ver `docs/CAMBIOS.md` de la app).
+- **Pruebas.** 10 nuevas: `EnlaceSoporte` (302 sin sesión, ignora `?next=`, 404 sin portal, POST 405, login sin
+  «mochila») y `CodigoDeSoporte` (500 con código y enlace, 500 sin código, 404/403 con código, Auditoría por código,
+  salud sin registro INFO). Validación en el PC: `check`, `makemigrations --check --dry-run` y `test` (resultado a
+  anotar por Oscar al ejecutar).
+- **Despliegue.** `git pull && bash deploy/actualizar.sh` en el VPS. Comprobar con
+  `curl -sI https://monitoreo.agricolariachuelo.org/soporte/ | grep -i location`.

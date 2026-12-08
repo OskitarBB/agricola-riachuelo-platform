@@ -13,6 +13,8 @@ log = logging.getLogger("riachuelo.http")
 SIN_REGISTRO = ("/static/", "/favicon.ico", "/dev/media/")
 # Sondeos automáticos de la web (actividad cada 20 s, bandeja cada 15 s): solo se escriben si fallan o son lentos.
 SONDEOS = ("actividad-poll", "bandeja")
+# v1.6.3 (C-06): la app y el monitor consultan la salud a cada rato; solo se escribe si falla o es lenta.
+SALUD = "/api/v1/health"
 
 
 class RequestLogMiddleware:
@@ -60,7 +62,7 @@ class RequestLogMiddleware:
             log.error(linea)
         elif status >= 400 or lenta:
             log.warning(linea)
-        elif request.headers.get("HX-Trigger") in SONDEOS:
+        elif request.headers.get("HX-Trigger") in SONDEOS or request.path.rstrip("/") == SALUD:
             log.debug(linea)
         else:
             log.info(linea)

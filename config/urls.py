@@ -29,3 +29,4 @@ if settings.APP_ENV != "piloto":
     urlpatterns.insert(0, path("dev/", include("simulador.urls")))
 
 handler403 = "web.errors.forbidden"
+handler500 = "web.errors.server_error"  # v1.6.3 (C-01): 500 con código de soporte

@@ -315,7 +315,8 @@
     if (elt && elt._boton) { elt._boton.removeAttribute("aria-busy"); elt._boton = null; }
     const xhr = e.detail.xhr;
     if (xhr && xhr.status >= 500) {
-      toast({ tipo: "error", titulo: "Error del servidor", texto: "La acción no se completó. El problema quedó registrado en la consola de la plataforma." });
+      const codigo = xhr.getResponseHeader("X-Trace-Id") || "";  // v1.6.3 (C-02): código de soporte en el aviso
+      toast({ tipo: "error", titulo: "Error del servidor", texto: "La acción no se completó. El problema quedó registrado en la consola de la plataforma." + (codigo ? " Código de soporte: " + codigo : "") });
       reportar("htmx", `HTTP ${xhr.status} en ${e.detail.pathInfo ? e.detail.pathInfo.requestPath : ""}`, xhr.getResponseHeader("X-Trace-Id") || "");
     }
   });

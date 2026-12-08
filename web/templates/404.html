@@ -5,6 +5,7 @@
   <div class="codigo">404</div>
   <h1>No encontramos esta página</h1>
   <p>Puede que el caso, la foto o la sesión no exista o que el enlace esté incompleto.</p>
+  {% if request.trace_id %}<p class="tenue">Código de soporte: <code>{{ request.trace_id }}</code></p>{% endif %}
   <a class="btn btn-primario" href="{% url 'web:dashboard' %}">{% icono "panel" %} Ir al panel</a>
 </div></div>
 {% endblock %}
@@ -13,6 +14,7 @@
   <div class="codigo">404</div>
   <h1>No encontramos esta página</h1>
   <p>Revisa el enlace o ingresa a la plataforma.</p>
+  {% if request.trace_id %}<p class="tenue">Código de soporte: <code>{{ request.trace_id }}</code></p>{% endif %}
   <a class="btn btn-primario" href="{% url 'web:login' %}">{% icono "ingresar" %} Ingresar</a>
 </div></div>
 {% endblock %}

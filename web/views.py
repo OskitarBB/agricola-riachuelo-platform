@@ -85,6 +85,16 @@ def cambiar_contrasena(request):
     return render(request, "web/cambiar_contrasena.html", {"form": form})
 
 
+@require_GET
+def soporte(request):
+    """v1.6.3 (ADR-W-015): enlace público y estable /soporte/ → portal de soporte (SOPORTE_URL).
+    La app móvil (0.6.2) abre esta ruta en vez de la URL de Jira, para que cambiar de portal no exija otro APK.
+    El destino sale de la configuración del servidor (nunca de la petición): no es una redirección abierta."""
+    if not settings.SOPORTE_URL:
+        raise Http404
+    return redirect(settings.SOPORTE_URL)
+
+
 # ------------------------------------------------------------------ panel
 @web_view("dashboard.ver")
 def dashboard(request):
@@ -930,7 +940,7 @@ def auditoria(request):
     else:
         cat = ""
     if q:
-        qs = qs.filter(Q(entity_id__icontains=q) | Q(action__icontains=q))
+        qs = qs.filter(Q(entity_id__icontains=q) | Q(action__icontains=q) | Q(trace_id=q))  # v1.6.3 (C-05): código de soporte
     return render(request, "web/auditoria.html", {"page": Paginator(qs, 50).get_page(request.GET.get("pagina")),
                                                   "q": q, "cat": cat, "categorias": auditoria_textos.CATEGORIAS})
 

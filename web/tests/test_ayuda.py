@@ -233,3 +233,79 @@ class ReportarUnProblema(TestCase):
         r = login(Client(), self.w.admin).get(reverse("web:ayuda"))
         self.assertNotContains(r, "Reportar un problema")
         self.assertNotContains(r, "¿Algo no funciona?")
+
+
+class EnlaceSoporte(TestCase):
+    """v1.6.3 (ADR-W-015): /soporte/ es público y redirige al portal configurado; lo usa la app móvil 0.6.2."""
+
+    URL = "https://soporte.ejemplo/portal/1"
+
+    @override_settings(SOPORTE_URL=URL)
+    def test_redirige_al_portal_sin_iniciar_sesion(self):
+        r = Client().get(reverse("web:soporte"))
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r["Location"], self.URL)
+
+    @override_settings(SOPORTE_URL=URL)
+    def test_ignora_parametros_de_la_peticion(self):
+        r = Client().get(reverse("web:soporte") + "?next=https://malo.example.com/")
+        self.assertEqual(r["Location"], self.URL)
+
+    @override_settings(SOPORTE_URL="")
+    def test_sin_portal_configurado_responde_404(self):
+        self.assertEqual(Client().get(reverse("web:soporte")).status_code, 404)
+
+    def test_solo_get(self):
+        self.assertEqual(Client().post(reverse("web:soporte")).status_code, 405)
+
+    def test_ingreso_ya_no_menciona_la_mochila(self):
+        r = Client().get(reverse("web:login"))
+        self.assertNotContains(r, "mochila")
+        self.assertContains(r, "soporte de captura")
+
+class CodigoDeSoporte(TestCase):
+    """v1.6.3 (C-01, C-02, C-05, C-06): el «Código de soporte» (traceId) se ve en los errores y se busca en Auditoría."""
+
+    def setUp(self):
+        cache.clear()
+        self.w = F.world()
+
+    @override_settings(SOPORTE_URL="https://soporte.ejemplo/portal/1")
+    def test_500_muestra_el_codigo_y_el_enlace(self):
+        from django.test import RequestFactory
+        from web import errors
+        req = RequestFactory().get("/cualquier-cosa/")
+        req.trace_id = "abc123def4567890"
+        r = errors.server_error(req)
+        self.assertEqual(r.status_code, 500)
+        html = r.content.decode()
+        self.assertIn("Código de soporte: <strong>abc123def4567890</strong>", html)
+        self.assertIn('href="https://soporte.ejemplo/portal/1"', html)
+
+    def test_500_sin_codigo_no_muestra_la_linea(self):
+        from django.test import RequestFactory
+        from web import errors
+        r = errors.server_error(RequestFactory().get("/"))
+        self.assertEqual(r.status_code, 500)
+        self.assertNotIn("Código de soporte", r.content.decode())
+
+    def test_404_y_403_muestran_el_codigo(self):
+        r = Client().get("/no-existe-esta-pagina/", HTTP_X_TRACE_ID="traza404prueba")
+        self.assertEqual(r.status_code, 404)
+        self.assertContains(r, "traza404prueba", status_code=404)
+        r = login(Client(), self.w.esp).get(reverse("web:auditoria"), HTTP_X_TRACE_ID="traza403prueba")
+        self.assertContains(r, "traza403prueba", status_code=403)
+
+    def test_auditoria_busca_por_codigo_de_soporte(self):
+        audit.record("case", "caso-con-codigo", "CASO_DECIDIDO", self.w.esp, None, {"status": "DESCARTADO"},
+                     trace_id="codigobuscado01")
+        audit.record("case", "caso-sin-codigo", "CASO_DECIDIDO", self.w.esp, None, {"status": "DESCARTADO"},
+                     trace_id="otrocodigo00000")
+        r = login(Client(), self.w.admin).get(reverse("web:auditoria"), {"q": "codigobuscado01"})
+        self.assertContains(r, "caso-con-codi")
+        self.assertNotContains(r, "caso-sin-codi")
+
+    @override_settings(LOG_REQUESTS=True)
+    def test_salud_correcta_no_llena_el_registro(self):
+        with self.assertNoLogs("riachuelo.http", "INFO"):
+            self.assertEqual(Client().get("/api/v1/health").status_code, 200)

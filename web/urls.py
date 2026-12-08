@@ -8,6 +8,7 @@ urlpatterns = [
     path("ingresar/", views.ingresar, name="login"),
     path("salir/", views.salir, name="logout"),
     path("cuenta/contrasena/", views.cambiar_contrasena, name="cambiar_contrasena"),
+    path("soporte/", views.soporte, name="soporte"),  # v1.6.3 (ADR-W-015): enlace estable al portal (app móvil)
     path("", views.dashboard, name="dashboard"),
     path("actividad/", views.actividad, name="actividad"),  # v1.0+: avisos en vivo (sondeo P-2)
     path("casos/", views.bandeja, name="bandeja"),

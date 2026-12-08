@@ -6,6 +6,7 @@
     <div class="codigo">403</div>
     <h1>Sin permiso</h1>
     <p>{{ mensaje }} Si crees que deberías tener acceso, pide al administrador que revise tus roles.</p>
+    {% if request.trace_id %}<p class="tenue">Código de soporte: <code>{{ request.trace_id }}</code></p>{% endif %}
     <a class="btn btn-primario" href="{% url 'web:dashboard' %}">{% icono "panel" %} Volver al panel</a>
   </div>
 </div>
@@ -16,6 +17,7 @@
     <div class="codigo">403</div>
     <h1>Sin permiso</h1>
     <p>{{ mensaje }}</p>
+    {% if request.trace_id %}<p class="tenue">Código de soporte: <code>{{ request.trace_id }}</code></p>{% endif %}
     <a class="btn btn-primario" href="{% url 'web:login' %}">{% icono "ingresar" %} Ingresar</a>
   </div>
 </div>

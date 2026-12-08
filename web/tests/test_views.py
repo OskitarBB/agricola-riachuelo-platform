@@ -16,7 +16,7 @@ from web import urls as web_urls
 from web.permissions import PERMISOS
 from web.tests import factories as F
 
-PUBLIC = {"login", "logout", "cambiar_contrasena"}
+PUBLIC = {"login", "logout", "cambiar_contrasena", "soporte"}
 HX = {"HTTP_HX_REQUEST": "true"}
 
 
