@@ -1,6 +1,8 @@
 # revision/tests/test_dos_camaras.py — QUÉ HACE: v1.3.3 (ADR-W-009) prueba que las dos cámaras de un mismo lugar
 # (secuencia) se deciden juntas con la regla «basta una cámara»: un solo caso por lugar, anclado en la foto de mayor
 # confianza; la foto descartada de la otra cámara no aparece sola en «Descartadas por la IA» ni se borra en la limpieza.
+import io
+
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
@@ -112,8 +114,8 @@ class UnirCasosAntiguos(TestCase):
                                if f.attname not in ("id", "capture_id", "max_confidence")},
                             capture_id=c2.pk, max_confidence=0.9)
         self.assertEqual(Case.objects.count(), 2)
-        call_command("aplicar_triage", "--simular", stdout=open("/dev/null", "w"))
+        call_command("aplicar_triage", "--simular", stdout=io.StringIO())
         self.assertEqual(Case.objects.count(), 2)
-        call_command("aplicar_triage", "--revision", "0.65", stdout=open("/dev/null", "w"))
+        call_command("aplicar_triage", "--revision", "0.65", stdout=io.StringIO())
         self.assertEqual(Case.objects.count(), 1)
         self.assertEqual(Case.objects.get().capture_id, c2.pk)

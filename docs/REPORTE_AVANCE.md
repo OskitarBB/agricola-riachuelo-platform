@@ -546,3 +546,9 @@ auditoría de seguridad.
   Se cambia `require_GET` por `require_safe` (GET y HEAD; POST sigue en 405) y la prueba pasa a
   `test_solo_get_y_head`. Comprobar con
   `curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://monitoreo.agricolariachuelo.org/soporte/` → `302 https://…`.
+- **Pruebas en Windows (07/12).** En la PC de Oscar `python manage.py test` dio 319 pruebas con 1 falla y 1 error,
+  **ninguno de v1.6.3** (las pruebas nuevas pasaron): dos pruebas antiguas no eran portables a Windows.
+  `revision/tests/test_dos_camaras.py` escribía en `/dev/null` (no existe en Windows) → ahora `io.StringIO()`;
+  `api/tests/test_api.py::test_bootstrap_excluye_segmentos_y_marcadores_inactivos` comparaba dos `catalogVersion`
+  con resolución de milisegundos y en una PC rápida caían en el mismo ms → `time.sleep(0.005)` entre ambas lecturas.
+  Solo cambian pruebas; el código desplegado no cambia.

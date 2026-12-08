@@ -2,6 +2,7 @@
 # con celular, sincronización idempotente y flujo de fotos ticket → Cloudinary → confirmación → cola de IA.
 import hashlib
 import json
+import time
 import uuid
 from datetime import timedelta
 
@@ -290,6 +291,7 @@ class Sincronizacion(SyncMixin, Base):
         self.assertEqual(a["segments"][0]["active"], True)
         self.assertEqual(set(a["segments"][0]), {"id", "rowId", "code", "startPlant", "endPlant", "isPilot", "active"})
         cat.desactivar(self.w.admin, "segmento", "SWG1-S1")  # también desactiva su marcador SWG1-M1
+        time.sleep(0.005)  # catalogVersion tiene resolución de milisegundos: en una PC rápida ambas lecturas caían en el mismo ms
         b = self.c.get(f"{API}/mobile/bootstrap").json()
         self.assertNotEqual(a["catalogVersion"], b["catalogVersion"])
         self.assertNotIn("SWG1-S1", [x["id"] for x in b["segments"]])
