@@ -552,3 +552,14 @@ auditoría de seguridad.
   `api/tests/test_api.py::test_bootstrap_excluye_segmentos_y_marcadores_inactivos` comparaba dos `catalogVersion`
   con resolución de milisegundos y en una PC rápida caían en el mismo ms → `time.sleep(0.005)` entre ambas lecturas.
   Solo cambian pruebas; el código desplegado no cambia.
+
+## Documentación — 08/12/2026 · Manual de la app con «Pedir soporte desde la app» (0.6.2)
+
+- **Qué.** `web/manuales/Manual_de_usuario_App_Movil.pdf` (lo sirve Ayuda → Manuales) agrega en el capítulo 19
+  (Problemas frecuentes, página 35) el recuadro «Pedir soporte desde la app · nuevo · versión 0.6.2»: dónde está la
+  pantalla Soporte, reportar por correo (también sin señal), no borrar los datos del celular ni el código de soporte,
+  exportar diagnóstico, abrir el portal y horario de atención. El resto del manual no cambia.
+- **Cómo.** `docs/fuente_documentacion/manual_app_062.py` + `caja_soporte_062.html`: el recuadro se dibuja en HTML,
+  se convierte a PDF vectorial con Playwright y se superpone con pypdf (sin rehacer el manual).
+- **Código.** Sin cambios. **Despliegue.** `git pull && bash deploy/actualizar.sh` para que la Ayuda sirva el PDF nuevo.
+
