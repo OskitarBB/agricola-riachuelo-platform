@@ -255,8 +255,12 @@ class EnlaceSoporte(TestCase):
     def test_sin_portal_configurado_responde_404(self):
         self.assertEqual(Client().get(reverse("web:soporte")).status_code, 404)
 
-    def test_solo_get(self):
+    @override_settings(SOPORTE_URL=URL)
+    def test_solo_get_y_head(self):
         self.assertEqual(Client().post(reverse("web:soporte")).status_code, 405)
+        r = Client().head(reverse("web:soporte"))
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r["Location"], self.URL)
 
     def test_ingreso_ya_no_menciona_la_mochila(self):
         r = Client().get(reverse("web:login"))

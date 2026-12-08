@@ -16,7 +16,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.gzip import gzip_page
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST, require_safe
 
 from auditoria import services as audit
 from auditoria.models import AuditEvent
@@ -85,7 +85,7 @@ def cambiar_contrasena(request):
     return render(request, "web/cambiar_contrasena.html", {"form": form})
 
 
-@require_GET
+@require_safe  # GET y HEAD (curl -I, monitores y vistas previas de enlaces usan HEAD)
 def soporte(request):
     """v1.6.3 (ADR-W-015): enlace público y estable /soporte/ → portal de soporte (SOPORTE_URL).
     La app móvil (0.6.2) abre esta ruta en vez de la URL de Jira, para que cambiar de portal no exija otro APK.

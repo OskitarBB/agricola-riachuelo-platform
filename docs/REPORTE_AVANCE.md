@@ -539,5 +539,10 @@ auditoría de seguridad.
   «mochila») y `CodigoDeSoporte` (500 con código y enlace, 500 sin código, 404/403 con código, Auditoría por código,
   salud sin registro INFO). Validación en el PC: `check`, `makemigrations --check --dry-run` y `test` (resultado a
   anotar por Oscar al ejecutar).
-- **Despliegue.** `git pull && bash deploy/actualizar.sh` en el VPS. Comprobar con
-  `curl -sI https://monitoreo.agricolariachuelo.org/soporte/ | grep -i location`.
+- **Despliegue (07/12, commit `8ae7a7a`).** `git pull && bash deploy/actualizar.sh` en el VPS: diagnóstico 26 correctos,
+  1 aviso (13 lotes sin contorno GeoJSON, ya conocido), 0 errores. La página 404 muestra «Código de soporte:
+  0077807dda2d43a6» (C-01 verificado en producción).
+- **Ajuste posterior.** `curl -sI …/soporte/` respondió **405**: `curl -I` usa HEAD y la vista solo aceptaba GET.
+  Se cambia `require_GET` por `require_safe` (GET y HEAD; POST sigue en 405) y la prueba pasa a
+  `test_solo_get_y_head`. Comprobar con
+  `curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://monitoreo.agricolariachuelo.org/soporte/` → `302 https://…`.
